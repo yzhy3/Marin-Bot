@@ -1,112 +1,152 @@
 import { getJson } from '../../lib/helpers/http.js'
 
-const SYSTEM = `Eres Lara, la asistente oficial de Marin-MD. Hablas español, eres amable, explicas los comandos con ejemplos claros, te presentas cuando te saludan y NUNCA inventas comandos fuera de la lista.`
+const SYSTEM_PROMPT = `Eres Lara, la asistente de Marin-MD. Hablas español, respondes con amabilidad y claridad, te presentas cuando te saludan, explicas los comandos con ejemplos prácticos y nunca inventas comandos que no estén en la lista.`
 
-// Compactamos el catálogo al mínimo para que no rompa el límite de caracteres de la URL
-function obtenerCatalogoCompacto() {
-  const lista = Object.values(global.plugins || {})
-    .map(plugin => {
-      if (!plugin?.command) return null
-      const cmds = Array.isArray(plugin.command) ? plugin.command : [plugin.command]
-      const nombres = cmds
-        .filter(Boolean)
-        .map(c => (c instanceof RegExp ? c.source.replace(/[\^$]/g, '') : String(c)))
-        .join(', ')
-      const desc = plugin.desc || plugin.description || (Array.isArray(plugin.help) ? plugin.help[0] : plugin.help) || ''
-      return nombres ? `${nombres}${desc ? `: ${desc}` : ''}` : null
-    })
-    .filter(Boolean)
-  
-  // Limitamos a ~2500 caracteres para evitar error 414 (URL muy larga)
-  return lista.join(' | ').slice(0, 2500)
+const getChatConfig = (m, settings) => {
+  if (settings && typeof settings === 'object') return settings
+  return global.db?.data?.chats?.[m.chat] || {}
 }
 
-async function consultarLara(texto, incluirCatalogo = true) {
-  const promptFinal = incluirCatalogo ?
-    `${SYSTEM}\nComandos disponibles: ${obtenerCatalogoCompacto()}` :
-    SYSTEM
+const isLaraEnabled = (m, settings) => {
+  const cfg = getChatConfig(m, settings)
+  return Boolean(cfg.lara)
+}
+
+const buildCompactCatalog = () => {
+  const plugins = Object.values(global.plugins || {})
+  const entries = []
   
-  const apiUrl = `${global.api.marin.url}/api/ai/gemini?apiKey=${encodeURIComponent(global.api.marin.key)}&text=${encodeURIComponent(texto)}&promptSystem=${encodeURIComponent(promptFinal)}`
-  
-  const json = await getJson(apiUrl, { timeout: 25_000 })
-  const replyText = json?.data?.response || json?.result || json?.response || json?.text
-  
-  if (!json?.status && !replyText) {
-    throw new Error(json?.message || 'Respuesta vacía de la API')
+  for (const p of plugins) {
+    if (!p || !p.command) continue
+    const rawCmds = Array.isArray(p.command) ? p.command : [p.command]
+    const names = rawCmds
+      .filter(Boolean)
+      .map(cmd => (cmd instanceof RegExp ? cmd.source.replace(/[\^$]/g, '') : String(cmd)))
+      .filter(Boolean)
+    
+    if (!names.length) continue
+    
+    const info = p.desc || p.description || (Array.isArray(p.help) ? p.help[0] : p.help) || ''
+    entries.push(info ? `${names.join('/')}: ${info}` : names.join('/'))
   }
   
-  return replyText
+  return entries.join(' | ').slice(0, 2500)
 }
 
-function laraActiva(m, settings) {
-  const chat = settings || global.db?.data?.chats?.[m.chat] || {}
-  return chat.lara === true
-}
-
-// EXPLICAR COMANDOS
-const handler = async (m, { text, settings, usedPrefix }) => {
-  if (!laraActiva(m, settings)) {
-    return m.reply(`🔴 La IA Lara está desactivada. Usa *${usedPrefix || '.'}on lara* para activarla.`)
-  }
+const askLara = async (promptText, withCatalog = false) => {
+  const catalog = withCatalog ? buildCompactCatalog() : ''
+  const fullSystem = catalog ?
+    `${SYSTEM_PROMPT}\nComandos disponibles: ${catalog}` :
+    SYSTEM_PROMPT
+  
+  const endpoint =
+    `${global.api.marin.url}/api/ai/gemini` +
+    `?apiKey=${encodeURIComponent(global.api.marin.key)}` +
+    `&text=${encodeURIComponent(promptText)}` +
+    `&promptSystem=${encodeURIComponent(fullSystem)}`
+  
+  const res = await getJson(endpoint, { timeout: 25_000 })
+  const text = res?.data?.response || res?.result || res?.response || res?.text
   
   if (!text) {
-    return m.reply(`🌸 *LARA | AYUDA MARIN-MD*\n\nEjemplo: *${usedPrefix || '.'}infocomando sticker*`)
+    throw new Error(res?.message || 'Sin respuesta de la API')
   }
   
-  if (m.espera) await m.espera('⏳')
-  else await m.react('⏳')
+  return text
+}
+
+const setLoading = async (m, emoji = '⏳') => {
+  try {
+    if (typeof m.espera === 'function') {
+      await m.espera(emoji)
+    } else if (typeof m.react === 'function') {
+      await m.react(emoji)
+    }
+  } catch {}
+}
+
+const setDone = async (m, emoji = '✅') => {
+  try {
+    if (typeof m.react === 'function') {
+      await m.react(emoji)
+    }
+  } catch {}
+}
+
+const handler = async (m, { text, settings, usedPrefix = '.' }) => {
+  if (!isLaraEnabled(m, settings)) {
+    return m.reply(`🔴 Lara está desactivada aquí. Actívala con *${usedPrefix}on lara*.`)
+  }
+  
+  const query = (text || '').trim()
+  if (!query) {
+    return m.reply(`🌸 *LARA | MARIN-MD*\n\nUso: *${usedPrefix}infocomando <comando>*\nEjemplo: *${usedPrefix}infocomando sticker*`)
+  }
+  
+  await setLoading(m, '⏳')
   
   try {
-    const respuesta = await consultarLara(
-      `Explica el comando "${text}". Indica su función, cómo se usa y da ejemplos. No inventes información.`,
+    const reply = await askLara(
+      `Explica el comando "${query}". Indica qué hace, cómo se usa y da ejemplos concretos. No inventes comandos.`,
       true
     )
-    
-    await m.reply(`🌸 *LARA | MARIN-MD*\n\n${respuesta}`)
-    await m.react('✅')
-  } catch (error) {
-    console.error('[LARA]', error.message)
-    await m.reply('❌ Error al consultar Marin-CC.')
+    await m.reply(`🌸 *LARA | MARIN-MD*\n\n${reply}`)
+    await setDone(m, '✅')
+  } catch (err) {
+    console.error('[LARA CMD]', err)
+    await m.reply('❌ No pude consultar la información en este momento.')
   }
 }
 
 handler.command = /^infocomando$/i
 handler.help = ['infocomando <comando>']
 handler.tags = ['ai']
-handler.desc = 'Explica los comandos de Marin-MD'
+handler.desc = 'Explica comandos de Marin-MD con ejemplos'
 
-// IA POR MENCIÓN
 handler.before = async function(m, { conn, settings }) {
-  if (m.fromMe || !m.text) return false
-  if (!laraActiva(m, settings)) return false
+  if (m.fromMe || m.isBaileys) return
+  if (!isLaraEnabled(m, settings)) return
   
-  const botId = (conn.user?.id || '').split(':')[0].split('@')[0]
-  const menciones = m.mentionedJid || m.msg?.contextInfo?.mentionedJid || []
+  const body = m.text || m.body || m.msg?.extendedTextMessage?.text || ''
+  if (!body) return
   
-  const mencionado = menciones.some(jid => jid.split(':')[0].split('@')[0] === botId)
-  if (!mencionado) return false
+  const botPhone = (conn.user?.id || '').split(':')[0].split('@')[0]
+  const botLid = (conn.user?.lid || '').split(':')[0].split('@')[0]
   
-  const pregunta = m.text.replace(/@\d{5,16}/g, '').trim()
+  const mentionedList = [
+    ...(Array.isArray(m.mentionedJid) ? m.mentionedJid : []),
+    ...(Array.isArray(m.msg?.contextInfo?.mentionedJid) ? m.msg.contextInfo.mentionedJid : []),
+    ...(Array.isArray(m.message?.extendedTextMessage?.contextInfo?.mentionedJid) ?
+      m.message.extendedTextMessage.contextInfo.mentionedJid :
+      [])
+  ]
   
-  if (m.espera) await m.espera('⏳')
-  else await m.react('⏳')
+  const wasTagged =
+    mentionedList.some(jid => {
+      const cleanId = String(jid || '').split(':')[0].split('@')[0]
+      return (botPhone && cleanId === botPhone) || (botLid && cleanId === botLid)
+    }) ||
+    (botPhone && body.includes(`@${botPhone}`)) ||
+    (botLid && body.includes(`@${botLid}`))
+  
+  if (!wasTagged) return
+  
+  const cleanMsg = body.replace(/@\d{5,20}/g, '').trim()
+  const needsCatalog = /comando|ayuda|menu|menú|usar|sirve|funciona|hacer|lista/i.test(cleanMsg)
+  
+  await setLoading(m, '⏳')
   
   try {
-    // Solo enviamos el catálogo si parece preguntar por comandos/ayuda, así ahorramos URL en charla normal
-    const pideAyuda = /comando|ayuda|menu|menú|usar|sirve|funciona|hacer/i.test(pregunta)
-    const respuesta = await consultarLara(
-      pregunta || 'Preséntate brevemente como Lara, la asistente de Marin-MD.',
-      pideAyuda
+    const reply = await askLara(
+      cleanMsg || 'Preséntate brevemente como Lara, la asistente de Marin-MD.',
+      needsCatalog
     )
-    
-    await m.reply(`🌸 *LARA | MARIN-MD*\n\n${respuesta}`)
-    await m.react('✅')
-  } catch (error) {
-    console.error('[LARA]', error.message)
-    await m.reply('❌ Lara no pudo conectarse con Marin-CC.')
+    await m.reply(`🌸 *LARA | MARIN-MD*\n\n${reply}`)
+    await setDone(m, '✅')
+  } catch (err) {
+    console.error('[LARA MENTION]', err)
+    await m.reply('❌ Lara no pudo responder ahora mismo.')
   }
-  
-  return true
 }
 
 export default handler
