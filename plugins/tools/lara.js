@@ -134,6 +134,8 @@ const setDone = async (m, emoji = '✅') => {
 
 const handler = async (m) => {}
 
+handler.command = /(?!)/
+
 handler.before = async function(m, { conn, settings, usedPrefix = '.' }) {
   if (m.fromMe || m.isBaileys) return
   if (!isLaraEnabled(m, settings)) return
