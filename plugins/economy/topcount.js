@@ -2,7 +2,7 @@ import { caja } from '../../lib/helpers/caja.js'
 
 let handler = async (m, { conn, args, command, usedPrefix, participants }) => {
   const now = new Date()
-  const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000) // Últimos 30 días
+  const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) // Últimos 7 días
 
   // Si se ejecuta en un grupo, filtra solo a los miembros de ese grupo. Si es privado, toma todos.
   const groupJids = m.isGroup ? new Set(participants.map(p => p.id)) : null
@@ -27,7 +27,7 @@ let handler = async (m, { conn, args, command, usedPrefix, participants }) => {
     .sort((a, b) => b.totalMsgs - a.totalMsgs)
 
   if (ranking.length === 0) {
-    return m.reply('_No hay actividad registrada en los últimos 30 días._')
+    return m.reply('_No hay actividad registrada en los últimos 7 días._')
   }
 
   const page = parseInt(args[0]) || 1
@@ -53,7 +53,7 @@ let handler = async (m, { conn, args, command, usedPrefix, participants }) => {
     lineas.push(`   » Mensajes: \`${u.totalMsgs}\` | Comandos: \`${u.totalCmds}\``)
   }
 
-  const cuerpo = caja(' 🏆 *「 TOP MENSAJES (30 DÍAS) 」* 🏆 ', lineas)
+  const cuerpo = caja(' 🏆 *「 TOP MENSAJES (7 DÍAS) 」* 🏆 ', lineas)
   const pie = page < totalPages
     ? `\n- _Página *${page}* de *${totalPages}* • Usa *${usedPrefix}${command} ${page + 1}* para ver más._`
     : `\n- _Página *${page}* de *${totalPages}*_`
