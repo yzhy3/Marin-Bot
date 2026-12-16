@@ -13,7 +13,7 @@ También podés usar: *.<alias1>*, *.<alias2>*
 Reglas:
 - Si no hay alias, omite la línea "También podés usar".
 - Nunca inventes comandos que no estén en la lista.
-- No superes las 50 palabras en total.`
+- No superes las 35 palabras en total.`
 
 const getChatConfig = (m, settings) => {
   if (settings && typeof settings === 'object') return settings
@@ -132,7 +132,7 @@ const setDone = async (m, emoji = '✅') => {
   } catch {}
 }
 
-const handler = m => m
+const handler = async (m) => {}
 
 handler.before = async function(m, { conn, settings, usedPrefix = '.' }) {
   if (m.fromMe || m.isBaileys) return
