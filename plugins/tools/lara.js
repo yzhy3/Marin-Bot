@@ -7,7 +7,9 @@ Si preguntan cómo hacer algo o qué comando usar, responde EXACTAMENTE con este
 <Explicación en 1 sola oración corta de cómo funciona y qué datos enviar>
 
 Comando: *.<comando_principal>*
-Uso: : *.<comando_principal> <ejemplo real>*
+
+Uso: : *.<comando_principal> <ejemplo real con titulo y autor>*
+
 También podés usar: *.<alias1>*, *.<alias2>*
 
 Reglas:
