@@ -7,13 +7,13 @@ Si preguntan cómo hacer algo o qué comando usar, responde EXACTAMENTE con este
 <Explicación en 1 sola oración corta de cómo funciona y qué datos enviar>
 
 Comando: *.<comando_principal>*
-
+Uso: : *.<comando_principal> <ejemplo real>*
 También podés usar: *.<alias1>*, *.<alias2>*
 
 Reglas:
 - Si no hay alias, omite la línea "También podés usar".
 - Nunca inventes comandos que no estén en la lista.
-- No superes las 35 palabras en total.`
+- No superes las 50 palabras en total.`
 
 const getChatConfig = (m, settings) => {
   if (settings && typeof settings === 'object') return settings
