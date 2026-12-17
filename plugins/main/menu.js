@@ -11,7 +11,8 @@ const tags = {
   sticker: 'STICKER ❄️',
   bs: 'BUSCADORES 🔍',
   eco: 'ECONOMIA 🌱',
-  host: 'BOXMINE ℹ️'
+  host: 'BOXMINE ℹ️',
+  sock: 'SOCKETS 🌸'
 }
 
 
