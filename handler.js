@@ -106,9 +106,25 @@ export async function handler(sock, raw) {
     const settings = initSettings(botJid || normalizeJid(sock.user?.id))
     const chat = initChat(m.chat)
 
-    // Cada socket procesa sus propios mensajes. No hay selección global
-    // ni filtro primaryBot: todos los bots conectados pueden responder
-    // en los grupos donde estén presentes.
+    // Selección de bot por grupo. Sin configuración, responde el bot principal.
+    // setprimary siempre lo procesa el bot principal para permitir cambiar/restaurar
+    // la selección sin que los sub-bots dupliquen la respuesta.
+    if (m.isGroup) {
+      const bodyForPrimary = (m.text || '').trim()
+      const prefixForPrimary = global.config.prefixes.find(p => bodyForPrimary.startsWith(p))
+      const commandForPrimary = prefixForPrimary
+        ? bodyForPrimary.slice(prefixForPrimary.length).trim().split(/\\s+/)[0]?.toLowerCase()
+        : ''
+      const mainBotJid = normalizeJid(m.pn?.(global.client?.user?.id) || global.client?.user?.id)
+      const selectedBotJid = normalizeJid(chat.primaryBot)
+      if (commandForPrimary === 'setprimary') {
+        if (!mainBotJid || botJid !== mainBotJid) return
+      } else {
+        const allowedBotJid = selectedBotJid || mainBotJid
+        if (allowedBotJid && botJid !== allowedBotJid) return
+      }
+    }
+
     if (m.pushName && !m.fromMe) guardarNombre(m.sender, m.pushName)
     let user = global.db.data.users[m.sender] || cuentaVacia()
 
