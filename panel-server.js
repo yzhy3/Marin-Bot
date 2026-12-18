@@ -179,8 +179,10 @@ export function startPanel() {
       attempts.push(now)
       subbotAttempts.set(ownerId, attempts)
 
-      if (!canCreateMoreSubs()) return res.status(409).json({ ok: false, error: 'Se alcanzó el límite de Sub-Bots.' })
       const owned = pruneMissingOwnerSessions(ownerId)
+      if (owned.length >= MAX_SUBS) {
+        return res.status(409).json({ ok: false, error: 'Tu plan Free permite vincular un solo socket. Elimina la sesión actual para vincular otra.' })
+      }
       if (method === 'code' && owned.some(item => item.phone === phone || item.sessionId === phone)) {
         return res.status(409).json({ ok: false, error: 'Ese número ya está registrado en tu cuenta.' })
       }
