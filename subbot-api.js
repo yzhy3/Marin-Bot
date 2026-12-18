@@ -124,6 +124,11 @@ export function startSubBotApi() {
     if (method === 'code' && owned.some(item => item.phone === phone || item.sessionId === phone)) {
       return res.status(409).json({ ok: false, error: 'Ese número ya está registrado en tu cuenta.' })
     }
+    if (method === 'code' && getActiveSubs().some(sock =>
+      cleanPhone(sock.userId || sock.user?.id) === phone
+    )) {
+      return res.status(409).json({ ok: false, error: 'Ese número ya tiene un Sub-Bot conectado.' })
+    }
 
     if (!global.client?.user?.id) {
       return res.status(503).json({ ok: false, error: 'El bot principal todavía no está conectado.' })
