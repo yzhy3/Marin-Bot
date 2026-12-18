@@ -13,8 +13,8 @@ const fkontak2 = {
   key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
   message: {
     documentMessage: {
-      title: 'TIKTOK',
-      fileName: 'TIKTOK.mp4',
+      title: '𝗧𝗜𝗞𝗧𝗢𝗞',
+      fileName: 'TIKTOK',
       mimetype: 'video/mp4',
       jpegThumbnail: thumb3
     }
