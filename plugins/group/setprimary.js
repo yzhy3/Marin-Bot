@@ -21,7 +21,7 @@ let handler = async (m, { conn, text, chat }) => {
 
   if (value.toLowerCase() === 'off' || value.toLowerCase() === 'reset') {
     chat.primaryBot = null
-    return m.reply('_Listo. Se quitó la selección; todos los bots vuelven a funcionar en este grupo.__')
+    return m.reply('_Listo. Se quitó la selección; todos los bots vuelven a funcionar en este grupo._')
   }
 
   const rawTarget = getTarget(m, value)
@@ -39,7 +39,7 @@ let handler = async (m, { conn, text, chat }) => {
     return m.reply('_Ese número no corresponde al bot principal ni a un subbot conectado._')
   }
 
-  chat.primaryBot = target === mainJid ? null : target
+  chat.primaryBot = target
   return m.reply(`_Bot principal establecido para este grupo:_ ${tag(target)}\n_Los demás bots seguirán funcionando en los otros grupos._`, {
     mentions: [target]
   })
