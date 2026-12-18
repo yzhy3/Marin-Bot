@@ -19,23 +19,22 @@ async function resolverUrlTiktok(url) {
   return url
 }
 
-// ✅ NUEVA FUENTE PRINCIPAL: TikWM (Mucho más estable que Render)
+// NUEVA FUENTE PRINCIPAL: TikWM
 async function obtenerDeTikWM(url) {
   const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`
   const res = await fetch(endpoint, {
     headers: { 'User-Agent': BROWSER_UA, 'Accept': 'application/json' },
     signal: AbortSignal.timeout(20_000)
   })
-  
+
   const text = await res.text()
   try {
     const json = JSON.parse(text)
     if (json.code !== 0 || !json.data) throw new Error(json.msg || 'TikWM rechazó el video')
-    
-    // Adaptamos la respuesta de TikWM al mismo formato que usa tu bot
+
     const d = json.data
     const isPhoto = Array.isArray(d.images) && d.images.length > 0
-    
+
     return {
       title: d.title || '',
       is_photo: isPhoto,
@@ -52,7 +51,7 @@ async function obtenerDeTikWM(url) {
 
 async function descargarVideoDirecto(videoUrl) {
   const res = await fetch(videoUrl, {
-    headers: { 
+    headers: {
       'User-Agent': BROWSER_UA,
       'Referer': videoUrl.includes('tikwm') ? 'https://www.tikwm.com/' : 'https://www.tiktok.com/'
     },
@@ -62,7 +61,7 @@ async function descargarVideoDirecto(videoUrl) {
   return Buffer.from(await res.arrayBuffer())
 }
 
-// Respaldo: Tu API de Render
+// Respaldo: API de Render
 async function obtenerDeRender(url) {
   const endpoint = `${API_URL}?url=${encodeURIComponent(url)}&apiKey=${API_KEY}`
   const res = await fetch(endpoint, { headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout(45_000) })
@@ -94,14 +93,12 @@ let handler = async (m, { conn, args }) => {
   await m.espera()
   try {
     url = await resolverUrlTiktok(url)
-    
+
     let data
     try {
-      // 1. Intentamos con TikWM (rápido y sin errores)
       data = await obtenerDeTikWM(url)
     } catch (err) {
-      console.log('⚠️ TikWM falló, usando Render como respaldo:', err.message)
-      // 2. Si TikWM falla, usamos tu API en Render
+      console.log('TikWM falló, usando Render como respaldo:', err.message)
       data = await obtenerDeRender(url)
     }
 
@@ -111,18 +108,27 @@ let handler = async (m, { conn, args }) => {
       return
     }
 
-    // Descargamos el video (el link viene de TikWM, que no da 403)
     const targetUrl = data.media.hd || data.media.no_watermark
     const buffer = await descargarVideoDirecto(targetUrl)
-    
+
     await conn.sendMessage(m.chat, {
       video: buffer,
       mimetype: 'video/mp4',
       caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
     }, { quoted: m })
-    
+
+    // Tarjeta ilustrativa de TikTok; no representa la ubicación real del video.
+    await conn.sendMessage(m.chat, {
+      location: {
+        degreesLatitude: 0,
+        degreesLongitude: 0,
+        name: 'TikTok',
+        address: 'Ubicación ilustrativa; no corresponde al origen del video.'
+      }
+    }, { quoted: m })
+
   } catch (e) {
-    console.error('❌ tiktok:', e.message)
+    console.error('tiktok:', e.message)
     await m.reply(global.messages.error)
     return false
   }
