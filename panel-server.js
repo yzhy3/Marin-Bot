@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url'
 import os from 'os'
 import crypto from 'crypto'
 import { saveDatabase } from './lib/database.js'
-import { countSubs, getActiveSubs, listSubFolders, MAX_SUBS } from './lib/subbot.js'
+import { countSubs, getActiveSubs, listSubFolders, MAX_SUBS, canCreateMoreSubs, startSubBot } from './lib/subbot.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -18,6 +18,23 @@ const PANEL_PASSWORD = process.env.PANEL_PASSWORD || 'marin2026'
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 3000)
 const TOKENS_FILE = path.join(__dirname, 'storage', 'panel-tokens.json')
 const MAX_TOKENS = 50
+const webPairingRequests = new Map()
+const pairingAttempts = new Map()
+const PAIRING_TTL = 2 * 60 * 1000
+
+function panelCors(req, res, next) {
+  const origin = req.headers.origin
+  const configured = (process.env.PANEL_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean)
+  const local = ['http://localhost:3000', 'http://127.0.0.1:3000']
+  if (origin && (configured.includes(origin) || local.includes(origin))) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Vary', 'Origin')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Panel-Token')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204)
+  next()
+}
 
 function loadTokens() {
   try {
@@ -79,6 +96,7 @@ function authMiddleware(req, res, next) {
 export function startPanel() {
   const app = express()
   
+  app.use(panelCors)
   app.use(express.json({ limit: '1mb' }))
   app.use(express.static(path.join(__dirname, 'public')))
   app.use('/api', authMiddleware)
@@ -139,6 +157,65 @@ export function startPanel() {
     }
   })
   
+
+  // ---------- WEB SUB-BOT PAIRING ----------
+  app.post('/api/subbots/connect', async (req, res) => {
+    try {
+      const { phone, method } = req.body || {}
+      const id = String(phone || '').replace(/\\D/g, '')
+      if (id.length < 8 || id.length > 15 || !['code', 'qr'].includes(method)) {
+        return res.status(400).json({ ok: false, error: 'Número o método de vinculación inválido' })
+      }
+      const ip = req.ip || req.socket?.remoteAddress || 'unknown'
+      const now = Date.now()
+      const recent = (pairingAttempts.get(ip) || []).filter(t => now - t < 10 * 60 * 1000)
+      if (recent.length >= 4) return res.status(429).json({ ok: false, error: 'Demasiados intentos. Espera unos minutos.' })
+      recent.push(now)
+      pairingAttempts.set(ip, recent)
+      if (!canCreateMoreSubs()) return res.status(409).json({ ok: false, error: 'Se alcanzó el límite de Sub-Bots.' })
+      if (listSubFolders().includes(id) || getActiveSubs().some(sock => String(sock.userId || sock.user?.id || '').replace(/\\D/g, '') === id)) {
+        return res.status(409).json({ ok: false, error: 'Ese número ya tiene una sesión guardada o activa.' })
+      }
+
+      const requestId = crypto.randomUUID()
+      const state = { status: 'starting', method, phone: id, createdAt: now }
+      webPairingRequests.set(requestId, state)
+      setTimeout(() => {
+        const current = webPairingRequests.get(requestId)
+        if (current && current.status !== 'connected') {
+          current.status = 'expired'
+          webPairingRequests.delete(requestId)
+        }
+      }, PAIRING_TTL).unref?.()
+
+      startSubBot({
+        phone: id,
+        isCode: method === 'code',
+        fromCommand: false,
+        silent: true,
+        webRequest: state
+      }).catch(error => {
+        state.status = 'error'
+        state.error = error?.message || 'No se pudo iniciar el Sub-Bot'
+      })
+
+      return res.status(202).json({ ok: true, requestId })
+    } catch (e) {
+      return res.status(500).json({ ok: false, error: e.message })
+    }
+  })
+
+  app.get('/api/subbots/connect/:requestId', (req, res) => {
+    const state = webPairingRequests.get(req.params.requestId)
+    if (!state) return res.status(404).json({ ok: false, status: 'expired', error: 'La solicitud ya no existe o expiró.' })
+    res.json({
+      ok: true,
+      status: state.status,
+      code: state.code || null,
+      qr: state.qr || null,
+      error: state.error || null
+    })
+  })
 
   // ---------- USERS / RANKINGS ----------
   app.get('/api/users', (req, res) => {
