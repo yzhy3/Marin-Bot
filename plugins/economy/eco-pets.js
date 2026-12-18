@@ -125,6 +125,68 @@ let handler = async (m, { user, text, command }) => {
     return m.reply(`🏋️ ${active.emoji} *${active.name}* ganó *30 XP* entrenando.${levels ? `\n🎉 ¡Subió ${levels} nivel(es)! Ahora es nivel *${active.level}*.` : `\nProgreso: *${active.exp}/${expToNext(active.level)} XP*.`}`)
   }
 
+  if (['petbattle', 'batallapet'].includes(command)) {
+    const mentioned = m.mentionedJid?.[0] || m.quoted?.sender
+    if (!mentioned) return m.reply('Menciona a la persona contra la que quieres luchar o responde a uno de sus mensajes.\nEjemplo: *.petbattle @usuario*')
+    const targetJid = m.pn?.(mentioned) || mentioned
+    const opponentUser = global.db.data.users[targetJid]
+    if (!opponentUser || !opponentUser.registered) return m.reply('Ese usuario todavía no tiene una cuenta registrada.')
+    if (targetJid === m.sender || mentioned === m.sender) return m.reply('No puedes combatir contra ti mismo.')
+    initPets(opponentUser)
+    const enemyPet = getActivePet(opponentUser)
+    if (!active) return m.reply('Necesitas tener una mascota activa para combatir. Usa *.pet*.')
+    if (!enemyPet) return m.reply('Tu rival no tiene una mascota activa.')
+    const wait = cooldown(user, 'lastPetBattle', 10 * 60 * 1000)
+    if (wait) return m.reply(`Tu mascota necesita recuperarse. Podrás combatir otra vez en *${timeLeft(wait)}*.`)
+    updatePetDecay(active)
+    updatePetDecay(enemyPet)
+    if (active.hunger < 15 || active.happiness < 10) return m.reply('Tu mascota está cansada o hambrienta. Aliméntala o juega con ella antes de combatir.')
+    if (enemyPet.hunger < 15 || enemyPet.happiness < 10) return m.reply('La mascota rival está demasiado cansada para combatir.')
+    const power = pet => {
+      const rarity = rarityOf(pet.rarity)
+      return (pet.level * 10 + rarity.multiplier * 20 + pet.hunger * 0.12 + pet.happiness * 0.08) * (0.85 + Math.random() * 0.3)
+    }
+    const myPower = power(active)
+    const enemyPower = power(enemyPet)
+    const won = myPower >= enemyPower
+    const winnerPet = won ? active : enemyPet
+    const loserPet = won ? enemyPet : active
+    const winnerUser = won ? user : opponentUser
+    const loserUser = won ? opponentUser : user
+    winnerPet.wins = (Number(winnerPet.wins) || 0) + 1
+    loserPet.losses = (Number(loserPet.losses) || 0) + 1
+    winnerUser.petWins = (Number(winnerUser.petWins) || 0) + 1
+    loserUser.petLosses = (Number(loserUser.petLosses) || 0) + 1
+    const winnerLevels = addPetExp(winnerPet, 40)
+    addPetExp(loserPet, 15)
+    active.hunger = Math.max(0, active.hunger - 12)
+    enemyPet.hunger = Math.max(0, enemyPet.hunger - 12)
+    active.happiness = Math.max(0, active.happiness - 4)
+    enemyPet.happiness = Math.max(0, enemyPet.happiness - 4)
+    active.lastCare = enemyPet.lastCare = Date.now()
+    user.lastPetBattle = Date.now()
+    const myRarity = rarityOf(active.rarity)
+    const enemyRarity = rarityOf(enemyPet.rarity)
+    const result = won ? '🏆 *¡GANASTE EL COMBATE!*' : '💔 *¡PERDISTE EL COMBATE!*'
+    return m.reply([
+      '⚔️ *BATALLA DE MASCOTAS*',
+      '',
+      `${active.emoji} *${active.name}* (Nv. ${active.level} · ${myRarity.name})`,
+      '        VS',
+      `${enemyPet.emoji} *${enemyPet.name}* (Nv. ${enemyPet.level} · ${enemyRarity.name})`,
+      '',
+      result,
+      `Ganador: ${winnerPet.emoji} *${winnerPet.name}*`,
+      `Poder de combate: *${Math.round(myPower)}* vs *${Math.round(enemyPower)}*`,
+      '',
+      `✨ ${active.name}: +${won ? 40 : 15} XP`,
+      `✨ ${enemyPet.name}: +${won ? 15 : 40} XP`,
+      won && winnerLevels ? `🎉 ¡${active.name} subió ${winnerLevels} nivel(es)!` : '',
+      '',
+      'Ambas mascotas perdieron algo de hambre y felicidad. Próximo combate en 10 minutos.'
+    ].filter(Boolean).join('\n'))
+  }
+
   if (['petrelease', 'liberarmascota'].includes(command)) {
     const pet = getPetByInput(user, input)
     if (!pet) return m.reply('Indica el número o nombre de la mascota que quieres liberar.')
@@ -155,8 +217,8 @@ let handler = async (m, { user, text, command }) => {
   ].join('\n'))
 }
 
-handler.command = /^(pet|pets|mascotas|mismascotas|petshop|petegg|comprarhuevo|hatch|abrirhuevo|eclosionar|petactive|activarmascota|petfeed|alimentar|petplay|jugarpet|pettrain|entrenarpet|petrelease|liberarmascota)$/i
-handler.help = ['pet', 'pets', 'petshop', 'petegg', 'hatch', 'petactive', 'petfeed', 'petplay', 'pettrain', 'petrelease']
+handler.command = /^(pet|pets|mascotas|mismascotas|petshop|petegg|comprarhuevo|hatch|abrirhuevo|eclosionar|petactive|activarmascota|petfeed|alimentar|petplay|jugarpet|pettrain|entrenarpet|petbattle|batallapet|petrelease|liberarmascota)$/i
+handler.help = ['pet', 'pets', 'petshop', 'petegg', 'hatch', 'petactive', 'petfeed', 'petplay', 'pettrain', 'petbattle @usuario', 'petrelease']
 handler.tags = ['eco']
 handler.registered = true
 handler.exp = 0
