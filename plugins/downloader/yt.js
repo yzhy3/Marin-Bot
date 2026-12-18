@@ -7,7 +7,7 @@ const key = 'marin-bot'
 const comandosAudio = ['play', 'ytmp3', 'yt']
 const comandosVideo = ['play2', 'ytmp4', 'yt2']
 
-const newsletterJid = '120363428757227223@newsletter'
+const newsletterJid = '120363415145211181@newsletter'
 const newsletterName = '𝓚𝔂𝓸𝓴𝓸-𝓜𝓓 𝓒𝓱𝓪𝓷𝓷𝓮𝓵'
 const newsletterContext = {
   forwardingScore: 999,
