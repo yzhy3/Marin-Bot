@@ -1,4 +1,4 @@
-<h1 align='center'> MARIN BOT - MD ⭐️ </h1>
+<h1 align='center'> 𝓜𝓪𝓻í𝓷 𝓑𝓸𝓽 ⭐️ </h1>
 
 <p align="center">
 <img src="https://files.catbox.moe/5mbwu1.gif" />
