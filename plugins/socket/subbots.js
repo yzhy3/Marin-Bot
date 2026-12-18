@@ -81,8 +81,6 @@ let handler = async (m, { conn, args, command }) => {
 }
 
 handler.command = ['code', 'qr', 'serbot', 'jadibot', 'serbotcode']
-handler.tags = ['socket']
-handler.help = ['qr', 'code']
 handler.allowPrivate = true
 handler.exp = 0
 
