@@ -105,6 +105,23 @@ export async function handler(sock, raw) {
     const botJid = normalizeJid(sock.user.id)
     const settings = initSettings(botJid)
     const chat = initChat(m.chat)
+
+    // En grupos, solo el bot primario procesa mensajes y comandos.
+    // Si el Sub-Bot elegido está desconectado, el bot principal toma el control.
+    if (m.isGroup) {
+      const mainBotJid = normalizeJid(global.client?.user?.id)
+      const selectedBotJid = normalizeJid(chat.primaryBot || mainBotJid)
+      const selectedIsActive = selectedBotJid && (
+        selectedBotJid === mainBotJid ||
+        (global.conns || []).some(sub =>
+          sub?.isSubBot && normalizeJid(sub.user?.id) === selectedBotJid
+        )
+      )
+      const effectivePrimary = selectedIsActive ? selectedBotJid : mainBotJid
+
+      if (!effectivePrimary || botJid !== effectivePrimary) return
+    }
+
     if (m.pushName && !m.fromMe) guardarNombre(m.sender, m.pushName)
     let user = global.db.data.users[m.sender] || cuentaVacia()
 
