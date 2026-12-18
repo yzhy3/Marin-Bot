@@ -22,17 +22,6 @@
 
 Marin-MD es un bot multifunción para WhatsApp impulsado por la librería `Baileys`. Está diseñado para automatizar tareas, entretener y llevar la gestión de tus chats y grupos al siguiente nivel con herramientas rápidas y versátiles.
 
-### ✨ Características
-- 🤖 Sistema multidispositivo con Sub-Bots.
-- 🛡️ Administración y moderación de grupos.
-- 💰 Economía, niveles y recompensas.
-- 🎮 Juegos y entretenimiento.
-- 📥 Descargas de redes sociales.
-- 🔎 Búsquedas de contenido.
-- 🎨 Creación y personalización de stickers.
-- 🧠 Herramientas de inteligencia artificial.
-- ⚙️ Comandos de configuración y administración.
-
 
 ---
 
