@@ -12,10 +12,9 @@ const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/to
 const fkontak2 = {
   key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
   message: {
-    documentMessage: {
-      title: '𝗧𝗜𝗞𝗧𝗢𝗞',
-      fileName: '𝗧𝗜𝗞𝗧𝗢𝗞',
-      mimetype: 'video/mp4',
+    imageMessage: {
+      caption: '𝗧𝗜𝗞𝗧𝗢𝗞',
+      mimetype: 'image/jpeg',
       jpegThumbnail: thumb3
     }
   }
