@@ -1,13 +1,10 @@
 import { precios, siHayTexto } from '../../lib/economia.js'
 import { createRequire } from 'module'
-import fs from 'fs'
 import { getBuffer } from '../../lib/helpers/http.js'
 
 const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
-const thumb3 = fs.existsSync(new URL('../../storage/img/menu.jpg', import.meta.url))
-  ? await sharp(fs.readFileSync(new URL('../../storage/img/menu.jpg', import.meta.url))).resize(300, 300, { fit: 'inside' }).jpeg().toBuffer()
-  : Buffer.alloc(0)
+const thumb3 = await getBuffer('https://marin-api.cc.cd/api/tools/tourl/f/7041686a.jpeg')
 
 const fkontak2 = {
   key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
