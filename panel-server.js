@@ -128,7 +128,7 @@ export function startPanel() {
     if (!subbotOwners[ownerId].length) delete subbotOwners[ownerId]
     saveSubbotOwners()
   }
-  function cleanSubbotPhone(value = '') { return String(value).replace(/\\D/g, '') }
+  function cleanSubbotPhone(value = '') { return String(value).replace(/\D/g, '') }
   function activeSocket(sessionId) {
     return getActiveSubs().find(sock => path.basename(sock.sessionFolder || '') === String(sessionId)) || null
   }
