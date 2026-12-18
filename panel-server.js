@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url'
 import os from 'os'
 import crypto from 'crypto'
 import { saveDatabase } from './lib/database.js'
-import { countSubs, getActiveSubs, listSubFolders, MAX_SUBS, canCreateMoreSubs, startSubBot, disconnectSubBot } from './lib/subbot.js'
+import { countSubs, getActiveSubs, listSubFolders, SUBS_DIR, MAX_SUBS, canCreateMoreSubs, startSubBot, disconnectSubBot } from './lib/subbot.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -221,11 +221,22 @@ export function startPanel() {
   app.get('/api/subbots', (req, res) => {
     const sessions = ownerItems(req.subbotOwnerId).map(item => {
       const socket = activeSocket(item.sessionId)
+      const credsPath = path.join(SUBS_DIR, item.sessionId, 'creds.json')
+      let savedMe = null
+      try {
+        const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'))
+        savedMe = creds?.me || null
+      } catch {}
+      const saved = fs.existsSync(credsPath)
+      const savedPhone = cleanSubbotPhone(savedMe?.id || savedMe?.lid || '')
+      const connected = Boolean(socket?.user?.id)
       return {
         sessionId: item.sessionId,
-        phone: cleanSubbotPhone(socket?.userId || item.phone || item.sessionId),
-        connected: Boolean(socket?.user?.id),
-        name: socket?.user?.name || socket?.user?.notify || null,
+        phone: cleanSubbotPhone(socket?.userId || socket?.user?.id || item.phone || savedPhone || item.sessionId),
+        connected,
+        saved,
+        status: connected ? 'connected' : saved ? 'reconnecting' : 'missing',
+        name: socket?.user?.name || socket?.user?.notify || savedMe?.name || null,
         createdAt: item.createdAt
       }
     })
