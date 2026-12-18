@@ -133,6 +133,22 @@ export function startPanel() {
     return getActiveSubs().find(sock => path.basename(sock.sessionFolder || '') === String(sessionId)) || null
   }
 
+  // WhatsApp logout: quitar el socket de la lista del propietario.
+  global.onSubBotSessionRemoved = sessionId => {
+    for (const ownerId of Object.keys(subbotOwners)) removeOwnerItem(ownerId, sessionId)
+  }
+  function pruneMissingOwnerSessions(ownerId) {
+    const existing = new Set(listSubFolders())
+    const before = ownerItems(ownerId)
+    const kept = before.filter(item => existing.has(String(item.sessionId)))
+    if (kept.length !== before.length) {
+      if (kept.length) subbotOwners[ownerId] = kept
+      else delete subbotOwners[ownerId]
+      saveSubbotOwners()
+    }
+    return kept
+  }
+
   app.use('/api/subbots', (req, res, next) => {
     const supplied = req.headers['x-marin-gateway-secret']
     const ownerId = req.headers['x-marin-owner-id']
@@ -164,7 +180,7 @@ export function startPanel() {
       subbotAttempts.set(ownerId, attempts)
 
       if (!canCreateMoreSubs()) return res.status(409).json({ ok: false, error: 'Se alcanzó el límite de Sub-Bots.' })
-      const owned = ownerItems(ownerId)
+      const owned = pruneMissingOwnerSessions(ownerId)
       if (method === 'code' && owned.some(item => item.phone === phone || item.sessionId === phone)) {
         return res.status(409).json({ ok: false, error: 'Ese número ya está registrado en tu cuenta.' })
       }
@@ -219,7 +235,7 @@ export function startPanel() {
   })
 
   app.get('/api/subbots', (req, res) => {
-    const sessions = ownerItems(req.subbotOwnerId).map(item => {
+    const sessions = pruneMissingOwnerSessions(req.subbotOwnerId).map(item => {
       const socket = activeSocket(item.sessionId)
       const credsPath = path.join(SUBS_DIR, item.sessionId, 'creds.json')
       let savedMe = null
