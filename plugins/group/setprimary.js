@@ -115,7 +115,6 @@ const handler = async (m, { chat: currentChat } = {}) => {
   chat.primaryBot = selectedId
   saveDatabase()
 
-  const botName = selected.user.name || selected.user.id.split('@')[0]
   return m.reply(
     `_Listo. @${selectedId.split('@')[0]} ahora es el bot principal de este grupo._\n\n> Los demás bots seguirán funcionando en sus propios grupos.`,
     { mentions: [selectedId] }
