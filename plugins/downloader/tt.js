@@ -1,9 +1,24 @@
 import { precios, siHayTexto } from '../../lib/economia.js'
 import { createRequire } from 'module'
+import fs from 'fs'
 import { getBuffer } from '../../lib/helpers/http.js'
 
 const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
+const thumb3 = fs.existsSync(new URL('../../storage/img/menu.jpg', import.meta.url))
+  ? await sharp(fs.readFileSync(new URL('../../storage/img/menu.jpg', import.meta.url))).resize(300, 300, { fit: 'inside' }).jpeg().toBuffer()
+  : Buffer.alloc(0)
+
+const fkontak2 = {
+  key: { fromMe: false, participant: '0@s.whatsapp.net' },
+  message: {
+    documentMessage: {
+      title: '𝗗𝗘𝗦𝗖𝗔𝗥𝗚𝗔𝗡𝗗𝗢',
+      fileName: global.botname || 'Bot',
+      jpegThumbnail: thumb3
+    }
+  }
+}
 
 const API_URL = 'https://celestapi.qzz.io/api/download/tiktok'
 const API_KEY = '7nonnly'
@@ -79,7 +94,7 @@ async function mandarFotos(conn, m, fotos) {
   const lista = fotos.slice(0, maxFotos)
   for (const link of lista) {
     const imagen = await sharp(await getBuffer(link)).jpeg({ quality: 92 }).toBuffer()
-    await conn.sendMessage(m.chat, { image: imagen }, { quoted: m })
+    await conn.sendMessage(m.chat, { image: imagen }, { quoted: fkontak2 })
   }
 }
 
@@ -115,7 +130,7 @@ let handler = async (m, { conn, args }) => {
       video: buffer,
       mimetype: 'video/mp4',
       caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
-    }, { quoted: m })
+    }, { quoted: fkontak2 })
 
 
   } catch (e) {
