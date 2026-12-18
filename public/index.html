@@ -195,9 +195,8 @@
         </div>
         <div class="glass border border-marin-700 rounded-xl p-5">
           <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Sub-Bots</h2>
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Conectados</p><p id="subs-online" class="text-xl font-semibold mt-1">—</p></div>
-            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Sesiones guardadas</p><p id="subs-saved" class="text-xl font-semibold mt-1">—</p></div>
+          <div class="grid grid-cols-1 gap-3 mb-3">
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Sub-Bots conectados</p><p id="subs-online" class="text-xl font-semibold mt-1">—</p></div>
           </div>
           <div id="subs-list" class="space-y-2 text-sm text-gray-400">Cargando Sub-Bots...</div>
         </div>
@@ -546,7 +545,6 @@
         $('eco-bank').textContent = formatNumber(t.bank)
         $('eco-registered').textContent = formatNumber(t.registered)
         $('subs-online').textContent = `${t.subsOnline || 0} / ${t.subsLimit || 0}`
-        $('subs-saved').textContent = formatNumber(t.subsSaved)
         const roles = d.roles || []
         $('roles-list').innerHTML = roles.length ? roles.map(r => {
           const pct = t.users ? Math.round(r.count / t.users * 100) : 0
