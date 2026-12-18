@@ -32,10 +32,23 @@ const getContainerMemoryLimitBytes = () => {
   return null
 }
 
+const HOST_COOLDOWN_MS = 15_000
+
 let handler = async (m, { conn }) => {
-  // El comando de información del host solo debe responder desde el bot principal.
-  // Los sub-bots reciben el mismo mensaje sincronizado y no deben repetirlo.
-  if (conn?.isSubBot) return
+  // Todos los sockets comparten el mismo bloqueo para que un mensaje sincronizado
+  // no genere una respuesta por cada sub-bot.
+  global.hostCommandCooldowns ||= new Map()
+  const messageId = m.key?.id
+  const chatId = m.chat || m.key?.remoteJid || ''
+  const senderId = m.sender || m.key?.participant || ''
+  const cooldownKey = messageId
+    ? `host:${messageId}`
+    : `host:${chatId}:${senderId}`
+  const now = Date.now()
+  const lastRun = global.hostCommandCooldowns.get(cooldownKey) || 0
+  if (now - lastRun < HOST_COOLDOWN_MS) return
+  global.hostCommandCooldowns.set(cooldownKey, now)
+  setTimeout(() => global.hostCommandCooldowns?.delete(cooldownKey), HOST_COOLDOWN_MS).unref?.()
   const rssBytes = process.memoryUsage().rss
   const limitBytes = getContainerMemoryLimitBytes()
 
