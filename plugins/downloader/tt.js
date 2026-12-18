@@ -117,15 +117,6 @@ let handler = async (m, { conn, args }) => {
       caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
     }, { quoted: m })
 
-    // Tarjeta ilustrativa de TikTok; no representa la ubicación real del video.
-    await conn.sendMessage(m.chat, {
-      location: {
-        degreesLatitude: 0,
-        degreesLongitude: 0,
-        name: 'TikTok',
-        address: 'Ubicación ilustrativa; no corresponde al origen del video.'
-      }
-    }, { quoted: m })
 
   } catch (e) {
     console.error('tiktok:', e.message)
