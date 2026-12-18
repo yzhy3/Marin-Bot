@@ -1,5 +1,6 @@
 import { saveDatabase } from '../../lib/database.js'
 import { normalizeJid } from '../../lib/helpers/jid.js'
+import { areJidsSameUser } from '@whiskeysockets/baileys'
 
 const cleanJid = jid => normalizeJid(String(jid || '').replace(/:\d+@/, '@'))
 
@@ -11,10 +12,12 @@ function getBotSockets(m) {
 
 function socketMatches(sock, jid, m) {
   const ids = [sock?.user?.id, sock?.user?.lid].filter(Boolean)
-  return ids.some(id =>
-    cleanJid(id) === jid ||
-    cleanJid(m.pn ? m.pn(id) : id) === jid
-  )
+  const candidates = [jid, m.pn ? m.pn(jid) : jid].filter(Boolean)
+  return ids.some(id => candidates.some(candidate => {
+    try { return areJidsSameUser(id, candidate) } catch {
+      return cleanJid(id) === cleanJid(candidate)
+    }
+  }))
 }
 
 const handler = async (m) => {
