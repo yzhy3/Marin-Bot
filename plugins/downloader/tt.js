@@ -10,7 +10,7 @@ const thumb3 = fs.existsSync(new URL('../../storage/img/menu.jpg', import.meta.u
   : Buffer.alloc(0)
 
 const fkontak2 = {
-  key: { fromMe: false, participant: '0@s.whatsapp.net' },
+  key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
   message: {
     documentMessage: {
       title: '𝗗𝗘𝗦𝗖𝗔𝗥𝗚𝗔𝗡𝗗𝗢',
@@ -94,7 +94,12 @@ async function mandarFotos(conn, m, fotos) {
   const lista = fotos.slice(0, maxFotos)
   for (const link of lista) {
     const imagen = await sharp(await getBuffer(link)).jpeg({ quality: 92 }).toBuffer()
-    await conn.sendMessage(m.chat, { image: imagen }, { quoted: fkontak2 })
+    try {
+      await conn.sendMessage(m.chat, { image: imagen }, { quoted: fkontak2 })
+    } catch (error) {
+      console.error('TikTok: error con fkontak2, usando mensaje original:', error.message)
+      await conn.sendMessage(m.chat, { image: imagen }, { quoted: m })
+    }
   }
 }
 
@@ -126,11 +131,20 @@ let handler = async (m, { conn, args }) => {
     const targetUrl = data.media.hd || data.media.no_watermark
     const buffer = await descargarVideoDirecto(targetUrl)
 
-    await conn.sendMessage(m.chat, {
-      video: buffer,
-      mimetype: 'video/mp4',
-      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
-    }, { quoted: fkontak2 })
+    try {
+      await conn.sendMessage(m.chat, {
+        video: buffer,
+        mimetype: 'video/mp4',
+        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+      }, { quoted: fkontak2 })
+    } catch (error) {
+      console.error('TikTok: error con fkontak2, reenviando video sin ese citado:', error.message)
+      await conn.sendMessage(m.chat, {
+        video: buffer,
+        mimetype: 'video/mp4',
+        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+      }, { quoted: m })
+    }
 
 
   } catch (e) {
