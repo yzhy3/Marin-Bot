@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url'
 import os from 'os'
 import crypto from 'crypto'
 import { saveDatabase } from './lib/database.js'
-import { countSubs, getActiveSubs, listSubFolders, MAX_SUBS, canCreateMoreSubs, startSubBot } from './lib/subbot.js'
+import { countSubs, getActiveSubs, listSubFolders, MAX_SUBS, canCreateMoreSubs, startSubBot, disconnectSubBot } from './lib/subbot.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -99,6 +99,164 @@ export function startPanel() {
   app.use(panelCors)
   app.use(express.json({ limit: '1mb' }))
   app.use(express.static(path.join(__dirname, 'public')))
+
+  // ---------- SUB-BOTS GATEWAY (FuckApi -> panel, mismo puerto 3030) ----------
+  const SUBBOT_GATEWAY_SECRET = 'marin-gateway-2026-8f4c2a9d7e1b6c3f0a5d8e2b9c4f7a1d6e3b0c5f8a2d9e4b'
+  const OWNERS_FILE = path.join(__dirname, 'storage', 'subbot-owners.json')
+  const subbotRequests = new Map()
+  const subbotAttempts = new Map()
+
+  function readSubbotOwners() {
+    try {
+      const value = JSON.parse(fs.readFileSync(OWNERS_FILE, 'utf8'))
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+    } catch { return {} }
+  }
+  let subbotOwners = readSubbotOwners()
+  function saveSubbotOwners() {
+    fs.mkdirSync(path.dirname(OWNERS_FILE), { recursive: true })
+    const temp = OWNERS_FILE + '.tmp'
+    fs.writeFileSync(temp, JSON.stringify(subbotOwners, null, 2), 'utf8')
+    fs.renameSync(temp, OWNERS_FILE)
+  }
+  function ownerItems(ownerId) {
+    if (!Array.isArray(subbotOwners[ownerId])) subbotOwners[ownerId] = []
+    return subbotOwners[ownerId]
+  }
+  function removeOwnerItem(ownerId, sessionId) {
+    subbotOwners[ownerId] = ownerItems(ownerId).filter(item => item.sessionId !== sessionId)
+    if (!subbotOwners[ownerId].length) delete subbotOwners[ownerId]
+    saveSubbotOwners()
+  }
+  function cleanSubbotPhone(value = '') { return String(value).replace(/\\D/g, '') }
+  function activeSocket(sessionId) {
+    return getActiveSubs().find(sock => path.basename(sock.sessionFolder || '') === String(sessionId)) || null
+  }
+
+  app.use('/api/subbots', (req, res, next) => {
+    const supplied = req.headers['x-marin-gateway-secret']
+    const ownerId = req.headers['x-marin-owner-id']
+    const a = Buffer.from(typeof supplied === 'string' ? supplied : '')
+    const b = Buffer.from(SUBBOT_GATEWAY_SECRET)
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ ok: false, error: 'Gateway no autorizado.' })
+    }
+    if (typeof ownerId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(ownerId)) {
+      return res.status(401).json({ ok: false, error: 'Propietario no válido.' })
+    }
+    req.subbotOwnerId = ownerId
+    next()
+  })
+
+  app.post('/api/subbots/connect', async (req, res) => {
+    try {
+      const ownerId = req.subbotOwnerId
+      const method = req.body?.method
+      const phone = cleanSubbotPhone(req.body?.phone)
+      if (!['qr', 'code'].includes(method)) return res.status(400).json({ ok: false, error: 'Método de vinculación no válido.' })
+      if (method === 'code' && (phone.length < 8 || phone.length > 15)) return res.status(400).json({ ok: false, error: 'Introduce un número internacional válido.' })
+      if (!global.client?.user?.id) return res.status(503).json({ ok: false, error: 'El bot principal todavía no está conectado.' })
+
+      const now = Date.now()
+      const attempts = (subbotAttempts.get(ownerId) || []).filter(time => now - time < 10 * 60 * 1000)
+      if (attempts.length >= 4) return res.status(429).json({ ok: false, error: 'Demasiados intentos. Espera unos minutos.' })
+      attempts.push(now)
+      subbotAttempts.set(ownerId, attempts)
+
+      if (!canCreateMoreSubs()) return res.status(409).json({ ok: false, error: 'Se alcanzó el límite de Sub-Bots.' })
+      const owned = ownerItems(ownerId)
+      if (method === 'code' && owned.some(item => item.phone === phone || item.sessionId === phone)) {
+        return res.status(409).json({ ok: false, error: 'Ese número ya está registrado en tu cuenta.' })
+      }
+      if (method === 'code' && getActiveSubs().some(sock => cleanSubbotPhone(sock.userId || sock.user?.id) === phone)) {
+        return res.status(409).json({ ok: false, error: 'Ese número ya tiene un Sub-Bot conectado.' })
+      }
+
+      let sessionId = phone
+      if (method === 'qr') {
+        do { sessionId = String(crypto.randomInt(10000000000000, 99999999999999)) }
+        while (listSubFolders().includes(sessionId))
+      }
+      if (listSubFolders().includes(sessionId) || activeSocket(sessionId)) {
+        return res.status(409).json({ ok: false, error: 'Ya existe una sesión con ese identificador.' })
+      }
+
+      const requestId = crypto.randomUUID()
+      const state = { ownerId, requestId, sessionId, phone: method === 'code' ? phone : '', method, status: 'starting', qr: null, code: null, error: null, createdAt: now }
+      subbotRequests.set(requestId, state)
+      owned.push({ sessionId, phone: state.phone, createdAt: now })
+      saveSubbotOwners()
+
+      startSubBot({ mainSock: global.client, phone: sessionId, isCode: method === 'code', fromCommand: false, silent: true, webRequest: state })
+        .catch(async error => {
+          state.status = 'error'
+          state.error = error?.message || 'No se pudo iniciar el Sub-Bot.'
+          await disconnectSubBot(sessionId).catch(() => {})
+          removeOwnerItem(ownerId, sessionId)
+        })
+
+      const timer = setTimeout(async () => {
+        const current = subbotRequests.get(requestId)
+        if (!current) return
+        if (current.status !== 'connected') {
+          current.status = 'expired'
+          await disconnectSubBot(sessionId).catch(() => {})
+          removeOwnerItem(ownerId, sessionId)
+        }
+        subbotRequests.delete(requestId)
+      }, 120000)
+      timer.unref?.()
+      return res.status(202).json({ ok: true, requestId })
+    } catch (error) {
+      return res.status(500).json({ ok: false, error: error?.message || 'Error interno.' })
+    }
+  })
+
+  app.get('/api/subbots/connect/:requestId', (req, res) => {
+    const state = subbotRequests.get(req.params.requestId)
+    if (!state || state.ownerId !== req.subbotOwnerId) return res.status(404).json({ ok: false, status: 'expired', error: 'Solicitud inexistente o vencida.' })
+    return res.json({ ok: true, status: state.status, qr: state.qr, code: state.code, phone: state.phone, error: state.error })
+  })
+
+  app.get('/api/subbots', (req, res) => {
+    const sessions = ownerItems(req.subbotOwnerId).map(item => {
+      const socket = activeSocket(item.sessionId)
+      return {
+        sessionId: item.sessionId,
+        phone: cleanSubbotPhone(socket?.userId || item.phone || item.sessionId),
+        connected: Boolean(socket?.user?.id),
+        name: socket?.user?.name || socket?.user?.notify || null,
+        createdAt: item.createdAt
+      }
+    })
+    return res.json({ ok: true, limit: MAX_SUBS, total: countSubs(), sockets: sessions })
+  })
+
+  app.delete('/api/subbots/connect/:requestId', async (req, res) => {
+    const state = subbotRequests.get(req.params.requestId)
+    if (!state || state.ownerId !== req.subbotOwnerId) return res.status(404).json({ ok: false, error: 'Solicitud inexistente o vencida.' })
+    if (state.status === 'connected') return res.status(409).json({ ok: false, error: 'El socket ya está conectado. Elimínalo desde Mis sockets.' })
+    state.status = 'cancelled'
+    subbotRequests.delete(req.params.requestId)
+    await disconnectSubBot(state.sessionId).catch(() => {})
+    removeOwnerItem(req.subbotOwnerId, state.sessionId)
+    return res.json({ ok: true, message: 'Vinculación cancelada.' })
+  })
+
+  app.delete('/api/subbots/:sessionId', async (req, res) => {
+    const sessionId = cleanSubbotPhone(req.params.sessionId)
+    if (!sessionId || !ownerItems(req.subbotOwnerId).some(item => item.sessionId === sessionId)) {
+      return res.status(404).json({ ok: false, error: 'Ese socket no pertenece a tu cuenta.' })
+    }
+    try {
+      await disconnectSubBot(sessionId)
+      removeOwnerItem(req.subbotOwnerId, sessionId)
+      return res.json({ ok: true, message: 'Socket desconectado y sesión eliminada.' })
+    } catch (error) {
+      return res.status(500).json({ ok: false, error: error?.message || 'No se pudo eliminar el socket.' })
+    }
+  })
+
   app.use('/api', authMiddleware)
   
   // ---------- LOGIN ----------
