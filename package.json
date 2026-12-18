@@ -5,9 +5,9 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "qr": "node index.js --qr",
-    "pairing": "node index.js --pairing"
+    "start": "node --env-file=.env index.js",
+    "qr": "node --env-file=.env index.js --qr",
+    "pairing": "node --env-file=.env index.js --pairing"
   },
   "engines": {
     "node": ">=20"
