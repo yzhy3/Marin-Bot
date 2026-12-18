@@ -12,7 +12,8 @@ let handler = async (m, { conn, text, chat }) => {
   const value = String(text || '').trim()
 
   if (!value || value.toLowerCase() === 'status') {
-    const current = cleanJid(m, chat.primaryBot) || mainJid
+    const current = cleanJid(m, chat.primaryBot)
+    if (!current) return m.reply('_No hay un bot principal seleccionado. Todos los bots pueden funcionar en este grupo._')
     return m.reply(`_Bot principal de este grupo:_ ${tag(current)}`, {
       mentions: [current]
     })
@@ -20,7 +21,7 @@ let handler = async (m, { conn, text, chat }) => {
 
   if (value.toLowerCase() === 'off' || value.toLowerCase() === 'reset') {
     chat.primaryBot = null
-    return m.reply('_Listo. El bot principal volverá a responder en este grupo._')
+    return m.reply('_Listo. Se quitó la selección; todos los bots vuelven a funcionar en este grupo.__')
   }
 
   const rawTarget = getTarget(m, value)
