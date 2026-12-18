@@ -14,7 +14,7 @@ const fkontak2 = {
   message: {
     documentMessage: {
       title: '𝗧𝗜𝗞𝗧𝗢𝗞',
-      fileName: 'TIKTOK',
+      fileName: '𝗧𝗜𝗞𝗧𝗢𝗞',
       mimetype: 'video/mp4',
       jpegThumbnail: thumb3
     }
