@@ -4,14 +4,18 @@ import { getBuffer } from '../../lib/helpers/http.js'
 
 const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
-const thumb3 = await getBuffer('https://marin-api.cc.cd/api/tools/tourl/f/7041686a.jpeg')
+const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/tourl/f/7041686a.jpeg'))
+  .resize(300, 300, { fit: 'cover' })
+  .jpeg({ quality: 90 })
+  .toBuffer()
 
 const fkontak2 = {
   key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
   message: {
     documentMessage: {
       title: 'TIKTOK',
-      fileName: global.botname || 'Bot',
+      fileName: 'TIKTOK.mp4',
+      mimetype: 'video/mp4',
       jpegThumbnail: thumb3
     }
   }
