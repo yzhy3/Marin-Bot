@@ -113,7 +113,7 @@ export async function handler(sock, raw) {
       const bodyForPrimary = (m.text || '').trim()
       const prefixForPrimary = global.config.prefixes.find(p => bodyForPrimary.startsWith(p))
       const commandForPrimary = prefixForPrimary
-        ? bodyForPrimary.slice(prefixForPrimary.length).trim().split(/\\s+/)[0]?.toLowerCase()
+        ? bodyForPrimary.slice(prefixForPrimary.length).trim().split(/\s+/)[0]?.toLowerCase()
         : ''
       const mainBotJid = normalizeJid(m.pn?.(global.client?.user?.id) || global.client?.user?.id)
       const selectedBotJid = normalizeJid(chat.primaryBot)
