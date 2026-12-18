@@ -164,9 +164,10 @@ export function startSubBotApi() {
       fromCommand: false,
       silent: true,
       webRequest: state
-    }).catch(error => {
+    }).catch(async error => {
       state.status = 'error'
       state.error = error?.message || 'No se pudo iniciar el Sub-Bot.'
+      await disconnectSubBot(sessionId).catch(() => {})
       removeOwnerSession(ownerId, sessionId)
     })
 
