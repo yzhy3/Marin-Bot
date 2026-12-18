@@ -75,17 +75,3 @@ Marin-MD es un bot multifunción para WhatsApp impulsado por la librería `Baile
 
 
 ---
-
-## API independiente de Sub-Bots
-
-El proyecto incluye `subbot-api.js`, una API separada del panel existente. Se inicia automáticamente cuando el bot principal conecta. No requiere modificar `panel-server.js` ni `public/index.html`.
-
-Configura en el entorno del servidor:
-
-- `SUBBOT_API_SECRET`: secreto aleatorio de al menos 32 caracteres.
-- `SUBBOT_API_PORT`: puerto adicional asignado al servidor (por defecto `3031`).
-- `SUBBOT_API_HOST=0.0.0.0`.
-
-La API debe publicarse detrás de HTTPS. En Vercel configura `MARIN_SUBBOT_API_URL` con la URL HTTPS base y `MARIN_SUBBOT_API_SECRET` con el mismo secreto. No expongas ese secreto en el frontend.
-
-Las sesiones de WhatsApp se guardan localmente en `sessions/subs`; la propiedad de cada sesión se registra en `storage/subbot-owners.json`. No borres esas carpetas si deseas conservar las conexiones.
