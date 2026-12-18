@@ -114,17 +114,7 @@ let handler = async (m, { conn, args }) => {
     await conn.sendMessage(m.chat, {
       video: buffer,
       mimetype: 'video/mp4',
-      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
-      contextInfo: {
-        externalAdReply: {
-          showAdAttribution: true,
-          title: 'TikTok',
-          body: 'Video descargado de TikTok',
-          sourceUrl: url,
-          mediaType: 1,
-          renderLargerThumbnail: false
-        }
-      }
+      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
     }, { quoted: m })
 
 
