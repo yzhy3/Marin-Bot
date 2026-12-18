@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import chalk from 'chalk'
+import { areJidsSameUser } from '@whiskeysockets/baileys'
 import { fileURLToPath, pathToFileURL } from 'url'
 
 import { initUser, initChat, initSettings, cuentaVacia, guardarNombre } from './lib/database.js'
@@ -129,14 +130,23 @@ export async function handler(sock, raw) {
         ...(global.conns || []).filter(sub => sub?.isSubBot)
       ].filter(targetSock => targetSock?.user?.id)
 
-      const selectedIsActive = !!selectedBotJid && activeSockets.some(targetSock =>
-        socketJids(targetSock).has(selectedBotJid)
-      )
-      const effectivePrimaryJids = selectedIsActive
-        ? new Set([selectedBotJid])
-        : mainJids
+      // Comparar identidades PN/LID con la utilidad de Baileys.
+      // Los JID literales pueden ser distintos aunque representen al mismo usuario.
+      const sameBot = (a, b) => {
+        if (!a || !b) return false
+        try { return areJidsSameUser(a, b) } catch { return normalizeJid(a) === normalizeJid(b) }
+      }
+      const selectedSocket = selectedBotJid
+        ? activeSockets.find(targetSock =>
+            [targetSock.user?.id, targetSock.user?.lid]
+              .filter(Boolean)
+              .some(id => sameBot(id, selectedBotJid))
+          )
+        : null
 
-      if (![...botJids].some(jid => effectivePrimaryJids.has(jid))) return
+      // Si el seleccionado se desconectó, el bot principal recupera el grupo.
+      const effectiveSocket = selectedSocket || mainSock
+      if (sock !== effectiveSocket) return
     }
 
     if (m.pushName && !m.fromMe) guardarNombre(m.sender, m.pushName)
