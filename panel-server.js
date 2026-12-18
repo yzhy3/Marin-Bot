@@ -133,10 +133,6 @@ export function startPanel() {
     return getActiveSubs().find(sock => path.basename(sock.sessionFolder || '') === String(sessionId)) || null
   }
 
-  // WhatsApp logout: quitar el socket de la lista del propietario.
-  global.onSubBotSessionRemoved = sessionId => {
-    for (const ownerId of Object.keys(subbotOwners)) removeOwnerItem(ownerId, sessionId)
-  }
   function pruneMissingOwnerSessions(ownerId) {
     const existing = new Set(listSubFolders())
     const before = ownerItems(ownerId)
@@ -206,11 +202,9 @@ export function startPanel() {
       saveSubbotOwners()
 
       startSubBot({ mainSock: global.client, phone: sessionId, isCode: method === 'code', fromCommand: false, silent: true, webRequest: state })
-        .catch(async error => {
+        .catch(error => {
           state.status = 'error'
-          state.error = error?.message || 'No se pudo iniciar el Sub-Bot.'
-          await disconnectSubBot(sessionId).catch(() => {})
-          removeOwnerItem(ownerId, sessionId)
+          state.error = error?.message || 'No se pudo iniciar el Sub-Bot. La sesión se conserva si llegó a crearse.'
         })
 
       const timer = setTimeout(async () => {
@@ -218,8 +212,7 @@ export function startPanel() {
         if (!current) return
         if (current.status !== 'connected') {
           current.status = 'expired'
-          await disconnectSubBot(sessionId).catch(() => {})
-          removeOwnerItem(ownerId, sessionId)
+          current.error = 'La solicitud de vinculación venció. La sesión se conserva en Mis sockets; puedes eliminarla manualmente si deseas liberar tu espacio.'
         }
         subbotRequests.delete(requestId)
       }, 120000)
