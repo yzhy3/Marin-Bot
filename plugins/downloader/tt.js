@@ -118,7 +118,7 @@ let handler = async (m, { conn, args }) => {
     await conn.sendMessage(m.chat, {
       video: buffer,
       mimetype: 'video/mp4',
-      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad, Que pases unas felices fiestas llena de alegria, paz y mucha diversion. Te desea @lzzin.xyz!!! ❄️` : ''
+      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
     }, { quoted: m })
     
   } catch (e) {
