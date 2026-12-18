@@ -7,7 +7,7 @@ const key = 'marin-bot'
 const comandosAudio = ['play', 'ytmp3', 'yt']
 const comandosVideo = ['play2', 'ytmp4', 'yt2']
 
-const esLink = texto => /youtube\\.com|youtu\\.be/.test(texto || '')
+const esLink = texto => /youtube\.com|youtu\.be/.test(texto || '')
 const precio = command => comandosVideo.includes(command) ? precios.videoYoutube : precios.descarga
 
 let handler = async (m, { conn, args, text, command, user, usedPrefix }) => {
@@ -89,7 +89,7 @@ let handler = async (m, { conn, args, text, command, user, usedPrefix }) => {
       return false
     }
 
-    const safeName = title.replace(/[^\\w\\s-]/g, '').trim() || 'media'
+    const safeName = title.replace(/[^\w\s-]/g, '').trim() || 'media'
 
     if (isAudio) {
       await conn.sendMessage(m.chat, {
