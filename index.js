@@ -22,6 +22,7 @@ import { loadPlugins, handler } from './handler.js'
 import welcomeEvent from './lib/events/welcome.js'
 import { detectParticipants, detectGroup, detectStub } from './lib/events/detect.js'
 import { antideleteEvent } from './lib/events/antidelete.js'
+import { restoreAllSubs } from './lib/subbot.js'
 
 // ==================== BANNER ====================
 const coloresBanner = ['#FCD116', '#2F6FDE', '#CE1126']
@@ -175,13 +176,17 @@ async function startBot() {
     
     if (connection === 'open') {
       initSettings(normalizeJid(sock.user.id))
+      
       console.log(chalk.greenBright('\n✅ Bot conectado correctamente\n'))
       
       const lids = await cargarLidsOwner(sock)
       if (!lids.length) {
         console.log(chalk.yellow('No se pudo averiguar el LID del owner automáticamente.'))
       }
-      
+      if (!global.__subsRestored) {
+  global.__subsRestored = true
+  restoreAllSubs(sock).catch(e => console.error('[SubBot restore]', e))
+}
       // ★ Torre de Control — arranca una sola vez
       if (!global.__panelStarted) {
         global.__panelStarted = true
