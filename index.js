@@ -194,6 +194,14 @@ async function startBot() {
           .then(({ startPanel }) => startPanel())
           .catch(e => console.error(chalk.red('[Torre de Control] Error:'), e.message))
       }
+
+      // API independiente de Sub-Bots; panel-server.js permanece intacto.
+      if (!global.__subBotApiStarted) {
+        global.__subBotApiStarted = true
+        import('./subbot-api.js')
+          .then(({ startSubBotApi }) => startSubBotApi())
+          .catch(e => console.error(chalk.red('[SubBot API] Error:'), e.message))
+      }
     }
     
     if (connection === 'close') {
