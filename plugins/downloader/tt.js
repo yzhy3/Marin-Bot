@@ -10,7 +10,7 @@ const API_KEY = '7nonnly'
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
 async function resolverUrlTiktok(url) {
-  if (/vt\.tiktok\.com|vm\.tiktok\.com|\/t\//i.test(url)) {
+  if (/vt\\.tiktok\\.com|vm\\.tiktok\\.com|\\/t\\//i.test(url)) {
     try {
       const res = await fetch(url, { method: 'HEAD', redirect: 'follow', headers: { 'User-Agent': BROWSER_UA } })
       return res.url.split('?')[0]
@@ -85,7 +85,7 @@ async function mandarFotos(conn, m, fotos) {
 
 let handler = async (m, { conn, args }) => {
   let url = args[0] || ''
-  if (!/^https?:\/\/\S*tiktok\.com\//i.test(url)) {
+  if (!/^https?:\\/\\/\\S*tiktok\\.com\\//i.test(url)) {
     await m.reply('_Ingresa el link del video o las fotos de TikTok que quieres descargar._')
     return false
   }
@@ -114,7 +114,17 @@ let handler = async (m, { conn, args }) => {
     await conn.sendMessage(m.chat, {
       video: buffer,
       mimetype: 'video/mp4',
-      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
+      contextInfo: {
+        externalAdReply: {
+          showAdAttribution: true,
+          title: 'TikTok',
+          body: 'Video descargado de TikTok',
+          sourceUrl: url,
+          mediaType: 1,
+          renderLargerThumbnail: false
+        }
+      }
     }, { quoted: m })
 
 
