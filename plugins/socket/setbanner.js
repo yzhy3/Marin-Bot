@@ -8,10 +8,13 @@ async function uploadMedia(fileBuffer, mime) {
   
   formData.append('file', new Blob([fileBuffer], { type: safeMime }), `upload.${ext}`)
   
-  const res = await fetch('https://cdn.dix.lat/upload', {
-    method: 'POST',
-    body: formData
-  })
+  const res = await fetch(
+    `${global.api.marin.url.replace(/\/+$/, '')}/api/tools/tourl?apiKey=${encodeURIComponent(global.api.marin.key)}`,
+    {
+      method: 'POST',
+      body: formData
+    }
+  )
   
   const rawText = await res.text()
   let data = null
@@ -28,7 +31,12 @@ async function uploadMedia(fileBuffer, mime) {
     throw new Error('No se pudo subir el archivo')
   }
   
-  const url = data?.data?.url || data?.url || data?.result?.url
+  const url =
+    data?.data?.url ||
+    data?.url ||
+    data?.result?.url ||
+    (typeof data?.result === 'string' && data.result.startsWith('http') ? data.result : null)
+  
   if (!url) {
     console.error('[uploadMedia] JSON sin URL esperada:', data)
     throw new Error('No se pudo subir el archivo')
