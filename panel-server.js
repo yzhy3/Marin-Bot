@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 import os from 'os'
 import crypto from 'crypto'
 import { saveDatabase } from './lib/database.js'
+import { countSubs, getActiveSubs, listSubFolders, MAX_SUBS } from './lib/subbot.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -138,6 +139,81 @@ export function startPanel() {
     }
   })
   
+
+  // ---------- USERS / RANKINGS ----------
+  app.get('/api/users', (req, res) => {
+    try {
+      const users = global.db?.data?.users || {}
+      const names = global.db?.data?.nombres || {}
+      const list = Object.entries(users).map(([jid, raw]) => {
+        const u = raw || {}
+        const level = Number(u.level) || 1
+        const exp = Number(u.exp) || 0
+        return {
+          jid,
+          name: names[jid] || u.name || jid.split('@')[0],
+          registered: !!u.registered,
+          banned: !!u.banned,
+          level,
+          exp,
+          role: u.role || 'Novato',
+          coins: Number(u.coins) || 0,
+          diamonds: Number(u.diamonds) || 0,
+          bank: Number(u.bank) || 0
+        }
+      })
+      list.sort((a, b) => b.level - a.level || b.exp - a.exp)
+      res.json({ ok: true, users: list })
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message })
+    }
+  })
+
+  // ---------- BOT ANALYTICS ----------
+  app.get('/api/analytics', (req, res) => {
+    try {
+      const users = Object.values(global.db?.data?.users || {})
+      const chats = global.db?.data?.chats || {}
+      const roles = {}
+      let coins = 0, diamonds = 0, bank = 0, registered = 0, banned = 0
+      for (const user of users) {
+        const role = user?.role || 'Novato'
+        roles[role] = (roles[role] || 0) + 1
+        coins += Number(user?.coins) || 0
+        diamonds += Number(user?.diamonds) || 0
+        bank += Number(user?.bank) || 0
+        if (user?.registered) registered++
+        if (user?.banned) banned++
+      }
+      const activeSubs = getActiveSubs()
+      const savedSubs = countSubs()
+      res.json({
+        ok: true,
+        totals: {
+          users: users.length,
+          registered,
+          banned,
+          groups: Object.keys(chats).filter(jid => jid.endsWith('@g.us')).length,
+          coins,
+          diamonds,
+          bank,
+          subsSaved: savedSubs,
+          subsOnline: activeSubs.length,
+          subsLimit: MAX_SUBS
+        },
+        roles: Object.entries(roles).map(([role, count]) => ({ role, count })).sort((a, b) => b.count - a.count),
+        subs: activeSubs.map(sock => ({
+          jid: String(sock.user?.id || sock.userId || '').split(':')[0],
+          name: sock.user?.name || sock.user?.notify || 'Sub-Bot',
+          online: !!sock.user?.id
+        })),
+        savedSubs: listSubFolders()
+      })
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message })
+    }
+  })
+
   // ---------- GROUPS ----------
   app.get('/api/groups', async (req, res) => {
     try {
