@@ -2,106 +2,82 @@ import fs from 'fs'
 import os from 'os'
 
 const HOST_IMAGE_URL = 'https://boxmineworld.com/images/Logo.png'
+const HOST_LOCK_MS = 8_000
 
-const formatUptime = (seconds) => {
-  const hrs = Math.floor(seconds / 3600)
-  const mins = Math.floor((seconds % 3600) / 60)
+const formatUptime = seconds => {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
   const secs = Math.floor(seconds % 60)
-  return `${hrs}h ${mins}m ${secs}s`
+  return `${hours}h ${minutes}m ${secs}s`
 }
 
-const getContainerMemoryLimitBytes = () => {
-  const paths = [
+const getMemoryLimit = () => {
+  for (const file of [
     '/sys/fs/cgroup/memory.max',
     '/sys/fs/cgroup/memory/memory.limit_in_bytes'
-  ]
-
-  for (const p of paths) {
+  ]) {
     try {
-      if (!fs.existsSync(p)) continue
-      const raw = fs.readFileSync(p, 'utf8').trim()
-      if (!raw || raw === 'max') continue
-      const val = Number(raw)
-      // En cgroups v1 a veces reporta un número gigante cuando no hay límite real
-      if (Number.isFinite(val) && val > 0 && val < os.totalmem() * 0.99) {
-        return val
+      if (!fs.existsSync(file)) continue
+      const value = fs.readFileSync(file, 'utf8').trim()
+      if (!value || value === 'max') continue
+      const bytes = Number(value)
+      if (Number.isFinite(bytes) && bytes > 0 && bytes < os.totalmem() * 0.99) {
+        return bytes
       }
     } catch {}
   }
-
   return null
 }
 
-const HOST_COOLDOWN_MS = 10_000
+const handler = async (m, { conn }) => {
+  // Reserva el comando antes de cualquier operación asíncrona.
+  // La reserva global evita que los demás sockets contesten el mismo comando.
+  global.hostReplies ||= new Map()
 
-let handler = async (m, { conn }) => {
-  // Bloqueo compartido entre el bot principal y todos los sub-bots.
-  // Se usan chat + remitente + comando porque algunos sockets pueden recibir
-  // el mismo mensaje con IDs distintos.
-  global.hostCommandCooldowns ||= new Map()
-  const chatId = m.chat || m.key?.remoteJid || ''
-  const senderId = m.key?.participant || m.sender || ''
-  const messageId = m.key?.id || ''
-  const commandKey = `host:${chatId}:${senderId}:host`
-  const messageKey = messageId ? `host:${messageId}` : ''
+  const chat = m.chat || m.key?.remoteJid || ''
+  const sender = m.key?.participant || m.sender || ''
+  const lock = `${chat}:${sender}:host`
   const now = Date.now()
 
-  if (
-    (global.hostCommandCooldowns.get(commandKey) || 0) > now ||
-    (messageKey && (global.hostCommandCooldowns.get(messageKey) || 0) > now)
-  ) return
+  if ((global.hostReplies.get(lock) || 0) > now) return
 
-  const expiresAt = now + HOST_COOLDOWN_MS
-  global.hostCommandCooldowns.set(commandKey, expiresAt)
-  if (messageKey) global.hostCommandCooldowns.set(messageKey, expiresAt)
-
+  global.hostReplies.set(lock, now + HOST_LOCK_MS)
   setTimeout(() => {
-    if (global.hostCommandCooldowns?.get(commandKey) === expiresAt) {
-      global.hostCommandCooldowns.delete(commandKey)
+    if (global.hostReplies?.get(lock) <= Date.now()) {
+      global.hostReplies.delete(lock)
     }
-    if (messageKey && global.hostCommandCooldowns?.get(messageKey) === expiresAt) {
-      global.hostCommandCooldowns.delete(messageKey)
-    }
-  }, HOST_COOLDOWN_MS).unref?.()
-  const rssBytes = process.memoryUsage().rss
-  const limitBytes = getContainerMemoryLimitBytes()
+  }, HOST_LOCK_MS + 100).unref?.()
 
-  const usedMemMB = Math.round(rssBytes / 1024 / 1024)
-  const totalMemMB = limitBytes
-    ? Math.round(limitBytes / 1024 / 1024)
-    : Math.round(os.totalmem() / 1024 / 1024)
-
-  const memLabel = limitBytes ? `${usedMemMB} MB / ${totalMemMB} MB` : `${usedMemMB} MB (RSS)`
-  const cpuModel = os.cpus()?.[0]?.model || 'CPU del servidor'
-  const botUptime = formatUptime(process.uptime())
+  const rss = process.memoryUsage().rss
+  const limit = getMemoryLimit()
+  const used = Math.round(rss / 1024 / 1024)
+  const total = Math.round((limit || os.totalmem()) / 1024 / 1024)
+  const memory = limit ? `${used} MB / ${total} MB` : `${used} MB (RSS)`
+  const cpu = os.cpus()?.[0]?.model || 'CPU del servidor'
 
   const caption = [
-    `*HOST BOXMINEWORLD*`,
-    ``,
-    `• *Host:* BoxMine`,
+    '*HOST BOXMINEWORLD*',
+    '',
+    '• *Host:* BoxMine',
     `• *Sistema:* ${os.platform()} (${os.arch()})`,
-    `• *CPU:* ${cpuModel}`,
-    `• *RAM:* ${memLabel}`,
-    `• *Uptime:* ${botUptime}`,
-    ``,
-    `*Enlaces importantes:*`,
-    `• *Registro:* https://dash.boxmineworld.com/register?ref=ineXjLn1`,
-    `• *Discord:* https://discord.com/invite/boxmine-world-host-bot-651776838976143392`,
-    `• *Instagram:* https://www.instagram.com/boxmineworld`
+    `• *CPU:* ${cpu}`,
+    `• *RAM:* ${memory}`,
+    `• *Uptime:* ${formatUptime(process.uptime())}`,
+    '',
+    '*Enlaces importantes:*',
+    '• *Registro:* https://dash.boxmineworld.com/register?ref=ineXjLn1',
+    '• *Discord:* https://discord.com/invite/boxmine-world-host-bot-651776838976143392',
+    '• *Instagram:* https://www.instagram.com/boxmineworld'
   ].join('\n')
 
   try {
-    await conn.sendMessage(
-      m.chat,
-      {
-        image: { url: HOST_IMAGE_URL },
-        caption
-      },
-      { quoted: m }
-    )
-  } catch (e) {
-    console.error('❌ Error enviando imagen de BoxMineWorld:', e)
-    await m.reply(caption)
+    await conn.sendMessage(m.chat, {
+      image: { url: HOST_IMAGE_URL },
+      caption
+    }, { quoted: m })
+  } catch (error) {
+    console.error('[HOST] No se pudo enviar la imagen:', error?.message || error)
+    await m.reply(caption).catch(() => {})
   }
 }
 
