@@ -202,8 +202,13 @@ export function startSubBotApi() {
   })
 
   app.get('/api/subbots', (req, res) => {
+    let changed = false
     const sessions = ownerSessions(req.ownerId).map(item => {
       const socket = findSocket(item.sessionId)
+      if (socket?.userId && item.phone !== socket.userId) {
+        item.phone = socket.userId
+        changed = true
+      }
       return {
         sessionId: item.sessionId,
         phone: socket?.userId || item.phone || item.sessionId,
@@ -212,7 +217,23 @@ export function startSubBotApi() {
         createdAt: item.createdAt
       }
     })
+    if (changed) saveOwners()
     return res.json({ ok: true, limit: 20, total: countSubs(), sockets: sessions })
+  })
+
+  app.delete('/api/subbots/connect/:requestId', async (req, res) => {
+    const state = requests.get(req.params.requestId)
+    if (!state || state.ownerId !== req.ownerId) {
+      return res.status(404).json({ ok: false, error: 'Solicitud inexistente o vencida.' })
+    }
+    if (state.status === 'connected') {
+      return res.status(409).json({ ok: false, error: 'El socket ya está conectado. Elimínalo desde Mis sockets.' })
+    }
+    state.status = 'cancelled'
+    requests.delete(req.params.requestId)
+    await disconnectSubBot(state.sessionId).catch(() => {})
+    removeOwnerSession(req.ownerId, state.sessionId)
+    return res.json({ ok: true, message: 'Vinculación cancelada.' })
   })
 
   app.delete('/api/subbots/:sessionId', async (req, res) => {
