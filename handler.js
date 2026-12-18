@@ -106,9 +106,8 @@ export async function handler(sock, raw) {
     const settings = initSettings(botJid || normalizeJid(sock.user?.id))
     const chat = initChat(m.chat)
 
-    // Selección de bot por grupo. Sin configuración, responde el bot principal.
-    // setprimary siempre lo procesa el bot principal para permitir cambiar/restaurar
-    // la selección sin que los sub-bots dupliquen la respuesta.
+    // setprimary solo lo procesa el bot principal para evitar respuestas duplicadas.
+    // El filtro se activa únicamente en los grupos donde se haya elegido un bot.
     if (m.isGroup) {
       const bodyForPrimary = (m.text || '').trim()
       const prefixForPrimary = global.config.prefixes.find(p => bodyForPrimary.startsWith(p))
@@ -119,9 +118,8 @@ export async function handler(sock, raw) {
       const selectedBotJid = normalizeJid(chat.primaryBot)
       if (commandForPrimary === 'setprimary') {
         if (!mainBotJid || botJid !== mainBotJid) return
-      } else {
-        const allowedBotJid = selectedBotJid || mainBotJid
-        if (allowedBotJid && botJid !== allowedBotJid) return
+      } else if (selectedBotJid && botJid !== selectedBotJid) {
+        return
       }
     }
 
