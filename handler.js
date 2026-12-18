@@ -1,7 +1,6 @@
 import fs from 'fs'
 import path from 'path'
 import chalk from 'chalk'
-import { areJidsSameUser } from '@whiskeysockets/baileys'
 import { fileURLToPath, pathToFileURL } from 'url'
 
 import { initUser, initChat, initSettings, cuentaVacia, guardarNombre } from './lib/database.js'
@@ -103,52 +102,13 @@ export async function handler(sock, raw) {
     const m = await smsg(sock, raw)
     if (!m) return
 
-    // Resolver identidades PN/LID para que cada socket se compare con
-    // el mismo identificador que se guarda en chats.primaryBot.
-    const socketJids = targetSock => {
-      const ids = [targetSock?.user?.id, targetSock?.user?.lid].filter(Boolean)
-      const resolved = ids.flatMap(id => [
-        normalizeJid(id),
-        normalizeJid(m.pn?.(id))
-      ])
-      return new Set(resolved.filter(Boolean))
-    }
-
-    const botJids = socketJids(sock)
-    const mainSock = global.client
-    const mainJids = socketJids(mainSock)
     const botJid = normalizeJid(m.pn?.(sock.user?.id) || sock.user?.id)
     const settings = initSettings(botJid || normalizeJid(sock.user?.id))
     const chat = initChat(m.chat)
 
-    // La selección es independiente para cada grupo.
-    // Si el Sub-Bot elegido no está conectado, el principal recupera el control.
-    if (m.isGroup) {
-      const selectedBotJid = normalizeJid(chat.primaryBot || mainSock?.user?.id)
-      const activeSockets = [
-        mainSock,
-        ...(global.conns || []).filter(sub => sub?.isSubBot)
-      ].filter(targetSock => targetSock?.user?.id)
-
-      // Comparar identidades PN/LID con la utilidad de Baileys.
-      // Los JID literales pueden ser distintos aunque representen al mismo usuario.
-      const sameBot = (a, b) => {
-        if (!a || !b) return false
-        try { return areJidsSameUser(a, b) } catch { return normalizeJid(a) === normalizeJid(b) }
-      }
-      const selectedSocket = selectedBotJid
-        ? activeSockets.find(targetSock =>
-            [targetSock.user?.id, targetSock.user?.lid]
-              .filter(Boolean)
-              .some(id => sameBot(id, selectedBotJid))
-          )
-        : null
-
-      // Si el seleccionado se desconectó, el bot principal recupera el grupo.
-      const effectiveSocket = selectedSocket || mainSock
-      if (sock !== effectiveSocket) return
-    }
-
+    // Cada socket procesa sus propios mensajes. No hay selección global
+    // ni filtro primaryBot: todos los bots conectados pueden responder
+    // en los grupos donde estén presentes.
     if (m.pushName && !m.fromMe) guardarNombre(m.sender, m.pushName)
     let user = global.db.data.users[m.sender] || cuentaVacia()
 
