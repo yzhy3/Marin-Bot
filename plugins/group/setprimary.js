@@ -3,10 +3,18 @@ import { normalizeJid } from '../../lib/helpers/jid.js'
 
 const cleanJid = jid => normalizeJid(String(jid || '').replace(/:\d+@/, '@'))
 
-function getBotSockets() {
+function getBotSockets(m) {
   const main = global.client
   const subs = (global.conns || []).filter(sock => sock?.isSubBot && sock?.user?.id)
   return [main, ...subs].filter(sock => sock?.user?.id)
+}
+
+function socketMatches(sock, jid, m) {
+  const ids = [sock?.user?.id, sock?.user?.lid].filter(Boolean)
+  return ids.some(id =>
+    cleanJid(id) === jid ||
+    cleanJid(m.pn ? m.pn(id) : id) === jid
+  )
 }
 
 const handler = async (m) => {
@@ -18,8 +26,8 @@ const handler = async (m) => {
   }
 
   const who = cleanJid(m.pn ? m.pn(targetRaw) : targetRaw)
-  const bots = getBotSockets()
-  const selected = bots.find(sock => cleanJid(sock.user.id) === who)
+  const bots = getBotSockets(m)
+  const selected = bots.find(sock => socketMatches(sock, who, m))
 
   if (!selected) {
     return m.reply('✿ _El usuario mencionado no es el bot principal ni un Sub-Bot conectado._')
