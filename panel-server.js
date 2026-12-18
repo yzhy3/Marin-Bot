@@ -101,7 +101,7 @@ export function startPanel() {
   app.use(express.static(path.join(__dirname, 'public')))
 
   // ---------- SUB-BOTS GATEWAY (FuckApi -> panel, mismo puerto 3030) ----------
-  const SUBBOT_GATEWAY_SECRET = 'marin-gateway-2026-8f4c2a9d7e1b6c3f0a5d8e2b9c4f7a1d6e3b0c5f8a2d9e4b'
+  const SUBBOT_GATEWAY_SECRET = process.env.MARIN_SUBBOT_GATEWAY_SECRET || ''
   const OWNERS_FILE = path.join(__dirname, 'storage', 'subbot-owners.json')
   const subbotRequests = new Map()
   const subbotAttempts = new Map()
@@ -138,10 +138,10 @@ export function startPanel() {
     const ownerId = req.headers['x-marin-owner-id']
     const a = Buffer.from(typeof supplied === 'string' ? supplied : '')
     const b = Buffer.from(SUBBOT_GATEWAY_SECRET)
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    if (!SUBBOT_GATEWAY_SECRET || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
       return res.status(401).json({ ok: false, error: 'Gateway no autorizado.' })
     }
-    if (typeof ownerId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(ownerId)) {
+    if (typeof ownerId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)) {
       return res.status(401).json({ ok: false, error: 'Propietario no válido.' })
     }
     req.subbotOwnerId = ownerId
