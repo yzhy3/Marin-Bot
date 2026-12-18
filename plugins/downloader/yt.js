@@ -7,6 +7,18 @@ const key = 'marin-bot'
 const comandosAudio = ['play', 'ytmp3', 'yt']
 const comandosVideo = ['play2', 'ytmp4', 'yt2']
 
+const newsletterJid = '120363428757227223@newsletter'
+const newsletterName = '𝓚𝔂𝓸𝓴𝓸-𝓜𝓓 𝓒𝓱𝓪𝓷𝓷𝓮𝓵'
+const newsletterContext = {
+  forwardingScore: 999,
+  isForwarded: true,
+  forwardedNewsletterMessageInfo: {
+    newsletterJid,
+    newsletterName,
+    serverMessageId: 1
+  }
+}
+
 const esLink = texto => /youtube\.com|youtu\.be/.test(texto || '')
 const precio = command => comandosVideo.includes(command) ? precios.videoYoutube : precios.descarga
 
@@ -75,7 +87,11 @@ let handler = async (m, { conn, args, text, command, user, usedPrefix }) => {
 > _──  ִ    ۟  *¡Enviando video, por favor espera!*_`
 
     if (thumbnail) {
-      await conn.sendMessage(m.chat, { image: { url: thumbnail }, caption }, { quoted: m }).catch(() => m.reply(caption))
+      await conn.sendMessage(m.chat, {
+        image: { url: thumbnail },
+        caption,
+        ...(isAudio ? { contextInfo: newsletterContext } : {})
+      }, { quoted: m }).catch(() => m.reply(caption))
     } else {
       await m.reply(caption)
     }
@@ -96,7 +112,8 @@ let handler = async (m, { conn, args, text, command, user, usedPrefix }) => {
         audio: mediaBuffer,
         mimetype: 'audio/mpeg',
         fileName: `${safeName}.mp3`,
-        ptt: false
+        ptt: false,
+        contextInfo: newsletterContext
       }, { quoted: m })
     } else {
       await conn.sendMessage(m.chat, {
