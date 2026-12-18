@@ -184,9 +184,9 @@ async function startBot() {
         console.log(chalk.yellow('No se pudo averiguar el LID del owner automáticamente.'))
       }
       if (!global.__subsRestored) {
-  global.__subsRestored = true
-  restoreAllSubs(sock).catch(e => console.error('[SubBot restore]', e))
-}
+      global.__subsRestored = true
+      restoreAllSubs(sock).catch(e => console.error('[SubBot restore]', e))
+      }
       // ★ Torre de Control — arranca una sola vez
       if (!global.__panelStarted) {
         global.__panelStarted = true
