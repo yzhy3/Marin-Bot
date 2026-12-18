@@ -303,6 +303,8 @@
       lucide.createIcons()
       loadStatus()
       loadGroups()
+      loadUsers()
+      loadAnalytics()
       if (statusTimer) clearInterval(statusTimer)
       statusTimer = setInterval(loadStatus, 15000)
     }
