@@ -37,7 +37,7 @@ const handler = async (m) => {
 
   const chat = global.db.data.chats[m.chat]
   if (cleanJid(chat.primaryBot || global.client?.user?.id) === who) {
-    return m.reply(\`✎ @\${who.split('@')[0]} ya es el bot principal de este grupo.\`, {
+    return m.reply(`✎ @${who.split('@')[0]} ya es el bot principal de este grupo.`, {
       mentions: [who]
     })
   }
@@ -46,7 +46,7 @@ const handler = async (m) => {
   saveDatabase()
 
   return m.reply(
-    \`✐ Se ha establecido a @\${who.split('@')[0]} como bot primario de este grupo.\n> Ahora solamente este bot ejecutará los comandos del grupo.\`,
+    `✐ Se ha establecido a @${who.split('@')[0]} como bot primario de este grupo.\n> Ahora solamente este bot ejecutará los comandos del grupo.`,
     { mentions: [who] }
   )
 }
