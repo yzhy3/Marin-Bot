@@ -33,6 +33,9 @@ const getContainerMemoryLimitBytes = () => {
 }
 
 let handler = async (m, { conn }) => {
+  // El comando de información del host solo debe responder desde el bot principal.
+  // Los sub-bots reciben el mismo mensaje sincronizado y no deben repetirlo.
+  if (conn?.isSubBot) return
   const rssBytes = process.memoryUsage().rss
   const limitBytes = getContainerMemoryLimitBytes()
 
