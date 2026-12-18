@@ -152,6 +152,57 @@
         <p id="msg-feedback" class="text-sm mt-2 hidden"></p>
       </section>
 
+
+      <!-- Users and rankings -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass border border-marin-700 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2"><i data-lucide="trophy" class="w-3.5 h-3.5"></i> Top usuarios por nivel</h2>
+            <button onclick="loadUsers()" class="text-xs text-marin-accent hover:underline">Actualizar</button>
+          </div>
+          <div id="top-users" class="space-y-2"><p class="text-gray-500 text-sm">Cargando...</p></div>
+        </div>
+        <div class="glass border border-marin-700 rounded-xl p-5">
+          <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2"><i data-lucide="award" class="w-3.5 h-3.5"></i> Rangos del servidor</h2>
+          <div id="roles-list" class="space-y-3"><p class="text-gray-500 text-sm">Cargando...</p></div>
+        </div>
+      </section>
+
+      <!-- User directory -->
+      <section class="glass border border-marin-700 rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2"><i data-lucide="users-round" class="w-3.5 h-3.5"></i> Usuarios registrados en la base de datos</h2>
+          <input id="user-search" type="search" placeholder="Buscar usuario o número..." oninput="filterUsers()" class="bg-marin-900 border border-marin-600 rounded-xl px-3 py-2 text-sm w-full sm:w-64 focus:outline-none focus:border-marin-accent" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-gray-500 border-b border-marin-700"><tr><th class="py-2 pr-3">Usuario</th><th class="py-2 pr-3">Rango</th><th class="py-2 pr-3">Nivel</th><th class="py-2 pr-3">XP</th><th class="py-2 pr-3">Monedas</th><th class="py-2">Diamantes</th></tr></thead>
+            <tbody id="users-table"><tr><td colspan="6" class="py-6 text-center text-gray-500">Cargando usuarios...</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Economy and Sub-Bots -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass border border-marin-700 rounded-xl p-5">
+          <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2"><i data-lucide="wallet" class="w-3.5 h-3.5"></i> Economía global</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Monedas en circulación</p><p id="eco-coins" class="text-xl font-semibold mt-1">—</p></div>
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Diamantes</p><p id="eco-diamonds" class="text-xl font-semibold mt-1">—</p></div>
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Dinero en banco</p><p id="eco-bank" class="text-xl font-semibold mt-1">—</p></div>
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Usuarios registrados</p><p id="eco-registered" class="text-xl font-semibold mt-1">—</p></div>
+          </div>
+        </div>
+        <div class="glass border border-marin-700 rounded-xl p-5">
+          <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Sub-Bots</h2>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Conectados</p><p id="subs-online" class="text-xl font-semibold mt-1">—</p></div>
+            <div class="bg-marin-900 rounded-xl p-3"><p class="text-xs text-gray-500">Sesiones guardadas</p><p id="subs-saved" class="text-xl font-semibold mt-1">—</p></div>
+          </div>
+          <div id="subs-list" class="space-y-2 text-sm text-gray-400">Cargando Sub-Bots...</div>
+        </div>
+      </section>
+
       <!-- Groups -->
       <section class="glass border border-marin-700 rounded-xl p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -176,6 +227,7 @@
     const TOKEN_KEY = 'marin_panel_token'
     let token = localStorage.getItem(TOKEN_KEY) || ''
     let allGroups = []
+    let allUsers = []
     let statusTimer = null
     const $ = id => document.getElementById(id)
 
@@ -425,6 +477,84 @@
         alert('Reinicio solicitado. Espera unos segundos...')
       } catch (e) {
         alert('Error: ' + e.message)
+      }
+    }
+
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat('es-ES').format(Number(value) || 0)
+    }
+
+    async function loadUsers() {
+      try {
+        const d = await api('/api/users')
+        if (!d.ok) throw new Error(d.error || 'No se pudieron cargar los usuarios')
+        allUsers = d.users || []
+        renderUsers(allUsers)
+        renderTopUsers(allUsers.slice(0, 10))
+      } catch (e) {
+        $('users-table').innerHTML = '<tr><td colspan="6" class="py-5 text-center text-red-400">' + escapeHtml(e.message) + '</td></tr>'
+        $('top-users').innerHTML = '<p class="text-red-400 text-sm">' + escapeHtml(e.message) + '</p>'
+      }
+    }
+
+    function renderTopUsers(users) {
+      const el = $('top-users')
+      if (!users.length) {
+        el.innerHTML = '<p class="text-gray-500 text-sm">Todavía no hay usuarios en la base de datos.</p>'
+        return
+      }
+      el.innerHTML = users.map((u, i) => `
+        <div class="flex items-center gap-3 bg-marin-900/70 rounded-lg p-2.5">
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${i < 3 ? 'bg-marin-accent/20 text-marin-accent' : 'bg-marin-700 text-gray-400'}">${i + 1}</span>
+          <div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${escapeHtml(u.name)}</p><p class="text-xs text-gray-500">${escapeHtml(u.role)}</p></div>
+          <div class="text-right"><p class="text-sm font-semibold">Nv. ${u.level}</p><p class="text-xs text-gray-500">${formatNumber(u.exp)} XP</p></div>
+        </div>`).join('')
+    }
+
+    function renderUsers(users) {
+      const el = $('users-table')
+      if (!users.length) {
+        el.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-gray-500">No hay usuarios guardados.</td></tr>'
+        return
+      }
+      el.innerHTML = users.map(u => `
+        <tr class="border-b border-marin-800 hover:bg-marin-800/40">
+          <td class="py-3 pr-3"><p class="font-medium">${escapeHtml(u.name)}</p><p class="text-xs text-gray-500 font-mono">${escapeHtml(u.jid)}</p>${u.banned ? '<span class="text-xs text-red-400">Suspendido</span>' : ''}</td>
+          <td class="py-3 pr-3 text-marin-accent">${escapeHtml(u.role)}</td>
+          <td class="py-3 pr-3">${formatNumber(u.level)}</td>
+          <td class="py-3 pr-3">${formatNumber(u.exp)}</td>
+          <td class="py-3 pr-3">${formatNumber(u.coins)}</td>
+          <td class="py-3">${formatNumber(u.diamonds)}</td>
+        </tr>`).join('')
+    }
+
+    function filterUsers() {
+      const q = $('user-search').value.toLowerCase().trim()
+      renderUsers(allUsers.filter(u => u.name.toLowerCase().includes(q) || u.jid.toLowerCase().includes(q)))
+    }
+
+    async function loadAnalytics() {
+      try {
+        const d = await api('/api/analytics')
+        if (!d.ok) return
+        const t = d.totals || {}
+        $('eco-coins').textContent = formatNumber(t.coins)
+        $('eco-diamonds').textContent = formatNumber(t.diamonds)
+        $('eco-bank').textContent = formatNumber(t.bank)
+        $('eco-registered').textContent = formatNumber(t.registered)
+        $('subs-online').textContent = `${t.subsOnline || 0} / ${t.subsLimit || 0}`
+        $('subs-saved').textContent = formatNumber(t.subsSaved)
+        const roles = d.roles || []
+        $('roles-list').innerHTML = roles.length ? roles.map(r => {
+          const pct = t.users ? Math.round(r.count / t.users * 100) : 0
+          return `<div><div class="flex justify-between text-xs mb-1"><span>${escapeHtml(r.role)}</span><span class="text-gray-500">${r.count} · ${pct}%</span></div><div class="h-2 rounded-full bg-marin-800 overflow-hidden"><div class="h-full rounded-full bg-marin-accent" style="width:${pct}%"></div></div></div>`
+        }).join('') : '<p class="text-gray-500 text-sm">Sin rangos todavía.</p>'
+        $('subs-list').innerHTML = (d.subs || []).length
+          ? d.subs.map(s => `<div class="flex justify-between gap-2 bg-marin-900 rounded-lg px-3 py-2"><span class="truncate">${escapeHtml(s.name)}</span><span class="text-marin-ok shrink-0">● Online</span></div>`).join('')
+          : '<p class="text-gray-500 text-sm">No hay Sub-Bots conectados ahora.</p>'
+      } catch (e) {
+        $('roles-list').innerHTML = '<p class="text-red-400 text-sm">' + escapeHtml(e.message) + '</p>'
       }
     }
 
