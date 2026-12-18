@@ -32,23 +32,37 @@ const getContainerMemoryLimitBytes = () => {
   return null
 }
 
-const HOST_COOLDOWN_MS = 15_000
+const HOST_COOLDOWN_MS = 10_000
 
 let handler = async (m, { conn }) => {
-  // Todos los sockets comparten el mismo bloqueo para que un mensaje sincronizado
-  // no genere una respuesta por cada sub-bot.
+  // Bloqueo compartido entre el bot principal y todos los sub-bots.
+  // Se usan chat + remitente + comando porque algunos sockets pueden recibir
+  // el mismo mensaje con IDs distintos.
   global.hostCommandCooldowns ||= new Map()
-  const messageId = m.key?.id
   const chatId = m.chat || m.key?.remoteJid || ''
-  const senderId = m.sender || m.key?.participant || ''
-  const cooldownKey = messageId
-    ? `host:${messageId}`
-    : `host:${chatId}:${senderId}`
+  const senderId = m.key?.participant || m.sender || ''
+  const messageId = m.key?.id || ''
+  const commandKey = `host:${chatId}:${senderId}:host`
+  const messageKey = messageId ? `host:${messageId}` : ''
   const now = Date.now()
-  const lastRun = global.hostCommandCooldowns.get(cooldownKey) || 0
-  if (now - lastRun < HOST_COOLDOWN_MS) return
-  global.hostCommandCooldowns.set(cooldownKey, now)
-  setTimeout(() => global.hostCommandCooldowns?.delete(cooldownKey), HOST_COOLDOWN_MS).unref?.()
+
+  if (
+    (global.hostCommandCooldowns.get(commandKey) || 0) > now ||
+    (messageKey && (global.hostCommandCooldowns.get(messageKey) || 0) > now)
+  ) return
+
+  const expiresAt = now + HOST_COOLDOWN_MS
+  global.hostCommandCooldowns.set(commandKey, expiresAt)
+  if (messageKey) global.hostCommandCooldowns.set(messageKey, expiresAt)
+
+  setTimeout(() => {
+    if (global.hostCommandCooldowns?.get(commandKey) === expiresAt) {
+      global.hostCommandCooldowns.delete(commandKey)
+    }
+    if (messageKey && global.hostCommandCooldowns?.get(messageKey) === expiresAt) {
+      global.hostCommandCooldowns.delete(messageKey)
+    }
+  }, HOST_COOLDOWN_MS).unref?.()
   const rssBytes = process.memoryUsage().rss
   const limitBytes = getContainerMemoryLimitBytes()
 
