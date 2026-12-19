@@ -30,7 +30,7 @@ async function subirAMarin(buffer, nombre, mime) {
   const json = await res.json().catch(() => ({}))
   const url = json?.result?.files?.[0]?.url || json?.result?.url || json?.url
 
-  if (!res.ok || json?.status === false || !url || !/^https?:\\/\\//i.test(url)) {
+  if (!res.ok || json?.status === false || !url || !/^https?:\/\//i.test(url)) {
     throw new Error(json?.message || json?.error || `Marin API: HTTP ${res.status}`)
   }
 
@@ -40,7 +40,7 @@ async function subirAMarin(buffer, nombre, mime) {
 const handler = async (m, { text }) => {
   const media = m.quoted?.download ? m.quoted : m
   const mime = media.mimetype || media.msg?.mimetype || ''
-  const tieneMedia = /^(image|video|audio)\\//i.test(mime) || mime === 'application/pdf' || media.mtype === 'stickerMessage'
+  const tieneMedia = /^(image|video|audio)\//i.test(mime) || mime === 'application/pdf' || media.mtype === 'stickerMessage'
 
   if (!tieneMedia || typeof media.download !== 'function') {
     return m.reply('Responde a una imagen, video, audio, sticker o documento con *.tourl*.')
@@ -56,7 +56,7 @@ const handler = async (m, { text }) => {
     const nombre = media.fileName || media.msg?.fileName || `marin-${Date.now()}.${ext}`
     const url = await subirAMarin(buffer, nombre, tipo)
 
-    await m.reply(`✅ *Archivo subido correctamente*\\n\\n🔗 ${url}`)
+    await m.reply(`✅ *Archivo subido correctamente*\n\n🔗 ${url}`)
   } catch (e) {
     console.error('❌ tourl:', e)
     await m.reply(`No pude subir el archivo: ${e.message || 'error desconocido'}`)
