@@ -12,7 +12,6 @@ const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/to
 const tiktokAttribution = {
   externalAdReply: {
     title: 'TIKTOK',
-    body: 'WhatsApp',
     mediaType: 1,
     thumbnail: thumb3,
     renderLargerThumbnail: true,
