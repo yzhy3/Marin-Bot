@@ -60,7 +60,8 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
         tags: Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags],
         prefix: 'customPrefix' in plugin,
         diamond: plugin.diamond,
-        premium: plugin.premium
+        premium: plugin.premium,
+        desc: plugin.desc
       }))
     
     for (let plugin of help) {
@@ -110,7 +111,7 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
     
     
     const header = `乂 \`%category\`\n`
-    const body = `	◦  \`%cmd\` %isdiamond %isPremium\n`
+    const body = `\t◦  \`%cmd\` %isdiamond %isPremium%desc\n`
     const footer = `\n`
     const after = `\n${botName} | Powered By ${ownerName()}`
     
@@ -126,6 +127,7 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
                 .replace(/%cmd/g, menu.prefix ? helpCmd : p + helpCmd)
                 .replace(/%isdiamond/g, menu.diamond ? '💎' : '')
                 .replace(/%isPremium/g, menu.premium ? '🪙' : '')
+                .replace(/%desc/g, menu.desc ? `\\n     ↳ ${menu.desc}` : '')
                 .trim()
             }).join('\n')
           }),
