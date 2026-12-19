@@ -138,15 +138,22 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
     const text = _text.trim()
     const mentions = [m.sender]
     
+    // Usar la configuración del canal si está disponible; fallback evita
+    // que el menú falle si el plugin se ejecuta en otro contexto.
+    const canal = global.canal || {
+      ch: '120363415145211181@newsletter',
+      name: '𝑴𝒂𝒓𝒊𝒏 𝑪𝒉𝒂𝒏𝒏𝒆𝒍'
+    }
+
     const newsletterContext = {
-  forwardingScore: 999,
-  isForwarded: true,
-  forwardedNewsletterMessageInfo: {
-    newsletterJid: global.canal.ch,
-    newsletterName: global.canal.name,
-    serverMessageId: 1
-  }
-}
+      forwardingScore: 999,
+      isForwarded: true,
+      forwardedNewsletterMessageInfo: {
+        newsletterJid: canal.ch,
+        newsletterName: canal.name,
+        serverMessageId: 1
+      }
+    }
 
     const fkontak = {
       key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'Halo' },
