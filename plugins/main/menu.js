@@ -146,12 +146,12 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
     }
 
     const newsletterContext = {
-      forwardingScore: 999,
-      isForwarded: true,
-      forwardedNewsletterMessageInfo: {
-        newsletterJid: canal.ch,
-        newsletterName: canal.name,
-        serverMessageId: 1
+      externalAdReply: {
+        title: 'Ver canal',
+        body: canal.name,
+        sourceUrl: 'https://whatsapp.com/channel/0029Vb8luQW7tkjDFECAgn07',
+        mediaType: 1,
+        renderLargerThumbnail: false
       }
     }
 
