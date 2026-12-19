@@ -46,7 +46,7 @@ const handler = async (m, { conn, user, args }) => {
   saveDatabase()
 
   const menciones = destinatarios.map(({ jid }) => jid)
-  const lista = destinatarios.map(({ jid }) => `@\${tag(jid).slice(1)}`).join(', ')
+  const lista = destinatarios.map(({ jid }) => tag(jid)).join(', ')
 
   return m.reply(
     `🎁 *¡REGALO PARA TODO EL GRUPO!*\n\n` +
