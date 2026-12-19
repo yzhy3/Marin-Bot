@@ -5,6 +5,22 @@ import os from 'os'
 const banner = fileURLToPath(new URL('../../storage/img/menu.jpg', import.meta.url))
 
 
+const descripcionesCategoria = {
+  main: 'Muestra información del bot y sus comandos.',
+  dl: 'Descarga contenido desde plataformas y redes sociales.',
+  sticker: 'Crea y transforma stickers para WhatsApp.',
+  bs: 'Busca aplicaciones, imágenes, canciones y contenido en internet.',
+  eco: 'Consulta y administra monedas, diamantes, experiencia y economía.',
+  host: 'Consulta información y herramientas del servidor.',
+  socket: 'Administra los bots secundarios y sus conexiones.',
+  tools: 'Utilidades y herramientas para el chat.',
+  ai: 'Interactúa con herramientas de inteligencia artificial.',
+  group: 'Administra la configuración y los miembros del grupo.',
+  owner: 'Comandos de administración exclusivos del creador.',
+  search: 'Busca información y contenido en diferentes servicios.',
+  games: 'Juegos y comandos de entretenimiento.'
+}
+
 const tags = {
   main: 'INFOBOT ℹ️',
   dl: 'DESCARGAS 🚀',
@@ -61,7 +77,7 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
         prefix: 'customPrefix' in plugin,
         diamond: plugin.diamond,
         premium: plugin.premium,
-        desc: plugin.desc
+        desc: plugin.desc || (Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags]).map(tag => descripcionesCategoria[tag]).find(Boolean) || 'Comando de Marin Bot.'
       }))
     
     for (let plugin of help) {
