@@ -126,7 +126,6 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
                 .replace(/%cmd/g, menu.prefix ? helpCmd : p + helpCmd)
                 .replace(/%isdiamond/g, menu.diamond ? '💎' : '')
                 .replace(/%isPremium/g, menu.premium ? '🪙' : '')
-                .replace(//g, menu.desc ? `\n     ↳ \`${menu.desc}\`` : '')
                 .trim()
             }).join('\n')
           }),
