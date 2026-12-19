@@ -1,9 +1,36 @@
 import sharp from 'sharp'
 import { nombreDe } from '../../lib/simple.js'
-import { getBuffer, subirArchivoMarin } from '../../lib/helpers/http.js'
+import { getBuffer } from '../../lib/helpers/http.js'
 import { getTarget } from '../../lib/simple.js'
 
 const api = 'https://api.some-random-api.com/canvas/'
+
+async function subirArchivoMarin(buffer, nombre, mime = 'application/octet-stream') {
+  const config = global.api?.marin
+  if (!config?.url || !config?.key) throw new Error('Falta configurar global.api.marin en settings.js')
+
+  const form = new FormData()
+  form.append('file', new Blob([buffer], { type: mime }), nombre)
+
+  const endpoint = new URL('/api/tools/tourl', config.url)
+  endpoint.searchParams.set('apiKey', config.key)
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    body: form,
+    signal: AbortSignal.timeout(2 * 60_000)
+  })
+
+  const json = await res.json().catch(() => ({}))
+  const url = json?.result?.files?.[0]?.url || json?.result?.url || json?.url
+
+  if (!res.ok || json?.status === false || !url || !/^https?:\/\//i.test(url)) {
+    throw new Error(json?.message || json?.creator || `Marin API tourl: HTTP ${res.status}`)
+  }
+
+  return { url, temporal: false }
+}
+
 
 const efectosFoto = {
   simp: 'misc/simpcard',
