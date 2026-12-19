@@ -115,7 +115,7 @@ let handler = async (m, { conn, text, command, usedPrefix, user }) => {
 }
 
 handler.command = [...Object.keys(efectosFoto), ...Object.keys(aliasFoto), ...Object.keys(efectosTexto), ...Object.keys(aliasTexto)]
-handler.help = ['simp']
+handler.help = ['sim']
 handler.tags = ['tools']
 handler.registered = true
 
