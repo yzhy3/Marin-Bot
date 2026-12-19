@@ -1,21 +1,13 @@
 import { precios, siHayTexto } from '../../lib/economia.js'
-import { createRequire } from 'module'
-import { getBuffer } from '../../lib/helpers/http.js'
-
-const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
-const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/tourl/f/7041686a.jpeg'))
-  .resize(300, 300, { fit: 'cover' })
-  .jpeg({ quality: 90 })
-  .toBuffer()
 
-const fkontak2 = {
-  key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
-  message: {
-    imageMessage: {
-      caption: '𝗧𝗜𝗞𝗧𝗢𝗞',
-      jpegThumbnail: thumb3
-    }
+const newsletterContext = {
+  forwardingScore: 999,
+  isForwarded: true,
+  forwardedNewsletterMessageInfo: {
+    newsletterJid: '120363415145211181@newsletter',
+    newsletterName: 'Marin Channel',
+    serverMessageId: 1
   }
 }
 
@@ -90,13 +82,10 @@ async function obtenerDeRender(url) {
 async function mandarFotos(conn, m, fotos) {
   const lista = fotos.slice(0, maxFotos)
   for (const link of lista) {
-    const imagen = await sharp(await getBuffer(link)).jpeg({ quality: 92 }).toBuffer()
-    try {
-      await conn.sendMessage(m.chat, { image: imagen }, { quoted: { ...fkontak2, key: { ...fkontak2.key, remoteJid: m.chat } } })
-    } catch (error) {
-      console.error('TikTok: error con fkontak2, usando mensaje original:', error.message)
-      await conn.sendMessage(m.chat, { image: imagen }, { quoted: m })
-    }
+    await conn.sendMessage(m.chat, {
+      image: { url: link },
+      contextInfo: newsletterContext
+    }, { quoted: m })
   }
 }
 
@@ -132,16 +121,9 @@ let handler = async (m, { conn, args }) => {
       await conn.sendMessage(m.chat, {
         video: buffer,
         mimetype: 'video/mp4',
-        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
-      }, { quoted: { ...fkontak2, key: { ...fkontak2.key, remoteJid: m.chat } } })
-    } catch (error) {
-      console.error('TikTok: error con fkontak2, reenviando video sin ese citado:', error.message)
-      await conn.sendMessage(m.chat, {
-        video: buffer,
-        mimetype: 'video/mp4',
-        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
+        contextInfo: newsletterContext
       }, { quoted: m })
-    }
 
   } catch (e) {
     console.error('tiktok:', e.message)
