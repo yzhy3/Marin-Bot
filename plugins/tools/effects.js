@@ -115,6 +115,9 @@ let handler = async (m, { conn, text, command, usedPrefix, user }) => {
 }
 
 handler.command = [...Object.keys(efectosFoto), ...Object.keys(aliasFoto), ...Object.keys(efectosTexto), ...Object.keys(aliasTexto)]
+handler.help = ['simp']
+handler.tags = ['tools']
+handler.registered = true
 
 handler.before = m => {
   if (!m.fromMe && esImagen(m)) guardarReciente(m)

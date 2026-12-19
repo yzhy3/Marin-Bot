@@ -12,7 +12,8 @@ const tags = {
   bs: 'BUSCADORES 🔍',
   eco: 'ECONOMIA 🌱',
   host: 'BOXMINE ℹ️',
-  socket: 'SOCKET 🌸'
+  socket: 'SOCKET 🌸',
+  tools: 'TOOLS 🔨'
 }
 
 
