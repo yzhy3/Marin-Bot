@@ -2,6 +2,7 @@ import { initUser, saveDatabase } from '../../lib/database.js'
 import { tag } from '../../lib/simple.js'
 
 const handler = async (m, { conn, user, args }) => {
+  if (!m.isOwner) return m.reply('_Solo el creador del bot puede utilizar este comando._')
   if (!m.isGroup) return m.reply('_Este comando solo funciona en grupos._')
   if (args[0]?.toLowerCase() !== '@todos') {
     return m.reply('_Usa: *.regalar @todos* o *.regalar @todos 5000* 🪙_')
