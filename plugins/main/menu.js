@@ -49,7 +49,6 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
     const rtotalreg = Object.values(global.db?.data?.users || {}).filter(u => u.registered).length
     const mode = global.opts?.self ? 'Private' : 'Public'
     const botName = global.config?.bot?.name || global.wm || 'Marin Kitagawa'
-    const canal = global.canal.ch
     const apimarin = global.api.marin.url
     const version = global.config?.bot?.version || '1.0.0'
     
@@ -139,6 +138,16 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
     const text = _text.trim()
     const mentions = [m.sender]
     
+    const newsletterContext = {
+  forwardingScore: 999,
+  isForwarded: true,
+  forwardedNewsletterMessageInfo: {
+    newsletterJid: global.canal.ch,
+    newsletterName: global.canal.name,
+    serverMessageId: 1
+  }
+}
+
     const fkontak = {
       key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'Halo' },
       message: {
@@ -152,12 +161,14 @@ let handler = async (m, { conn, usedPrefix, user, chat }) => {
       await conn.sendMessage(m.chat, {
         image: fs.readFileSync(banner),
         caption: text,
-        mentions
+        mentions,
+        contextInfo: newsletterContext
       }, { quoted: fkontak })
     } else {
       await conn.sendMessage(m.chat, {
         text,
-        mentions
+        mentions,
+        contextInfo: newsletterContext
       }, { quoted: fkontak })
     }
     
