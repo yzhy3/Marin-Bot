@@ -1,6 +1,7 @@
 import { precios, siHayTexto } from '../../lib/economia.js'
 import { createRequire } from 'module'
 import { getBuffer } from '../../lib/helpers/http.js'
+import { descargar } from '../../lib/helpers/ytdlp.js'
 
 const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
@@ -127,13 +128,22 @@ let handler = async (m, { conn, args }) => {
       return
     }
 
-    const targetUrl = data.media.hd || data.media.no_watermark
-    const buffer = await descargarVideoDirecto(targetUrl)
+    let buffer
+    try {
+      const targetUrl = data.media?.hd || data.media?.no_watermark
+      if (!targetUrl) throw new Error('La API no devolvió un enlace de video')
+      buffer = await descargarVideoDirecto(targetUrl)
+      if (!buffer.length) throw new Error('La API devolvió un video vacío')
+    } catch (apiError) {
+      console.error('TikTok: falló la descarga por API; usando yt-dlp:', apiError.message)
+      const [{ buffer: videoBuffer }] = await descargar(url, 'video')
+      buffer = videoBuffer
+    }
 
     const videoMessage = {
       video: buffer,
       mimetype: 'video/mp4',
-      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+      caption: data.title ? `* ${data.title} *` : ''
     }
 
     try {
