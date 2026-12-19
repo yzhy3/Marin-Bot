@@ -1,7 +1,6 @@
 import { precios, siHayTexto } from '../../lib/economia.js'
 import { createRequire } from 'module'
 import { getBuffer } from '../../lib/helpers/http.js'
-import { descargar } from '../../lib/helpers/ytdlp.js'
 
 const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
@@ -10,13 +9,15 @@ const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/to
   .jpeg({ quality: 90 })
   .toBuffer()
 
-const tiktokAttribution = {
-  externalAdReply: {
-    title: 'TIKTOK',
-    mediaType: 1,
-    thumbnail: thumb3,
-    renderLargerThumbnail: true,
-    sourceUrl: 'https://www.tiktok.com'
+const fkontak2 = {
+  key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
+  message: {
+    documentMessage: {
+      title: '𝗧𝗜𝗞𝗧𝗢𝗞',
+      fileName: '𝗧𝗜𝗞𝗧𝗢𝗞',
+      mimetype: 'video/mp4',
+      jpegThumbnail: thumb3
+    }
   }
 }
 
@@ -34,7 +35,6 @@ async function resolverUrlTiktok(url) {
   return url
 }
 
-// NUEVA FUENTE PRINCIPAL: TikWM
 async function obtenerDeTikWM(url) {
   const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`
   const res = await fetch(endpoint, {
@@ -76,7 +76,6 @@ async function descargarVideoDirecto(videoUrl) {
   return Buffer.from(await res.arrayBuffer())
 }
 
-// Respaldo: API de Render
 async function obtenerDeRender(url) {
   const endpoint = `${API_URL}?url=${encodeURIComponent(url)}&apiKey=${API_KEY}`
   const res = await fetch(endpoint, { headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout(45_000) })
@@ -95,9 +94,9 @@ async function mandarFotos(conn, m, fotos) {
   for (const link of lista) {
     const imagen = await sharp(await getBuffer(link)).jpeg({ quality: 92 }).toBuffer()
     try {
-      await conn.sendMessage(m.chat, { image: imagen, contextInfo: tiktokAttribution }, { quoted: m })
+      await conn.sendMessage(m.chat, { image: imagen }, { quoted: { ...fkontak2, key: { ...fkontak2.key, remoteJid: m.chat } } })
     } catch (error) {
-      console.error('TikTok: error al enviar la atribución de TikTok, usando mensaje original:', error.message)
+      console.error('TikTok: error con fkontak2, usando mensaje original:', error.message)
       await conn.sendMessage(m.chat, { image: imagen }, { quoted: m })
     }
   }
@@ -128,34 +127,23 @@ let handler = async (m, { conn, args }) => {
       return
     }
 
-    let buffer
-    try {
-      const targetUrl = data.media?.hd || data.media?.no_watermark
-      if (!targetUrl) throw new Error('La API no devolvió un enlace de video')
-      buffer = await descargarVideoDirecto(targetUrl)
-      if (!buffer.length) throw new Error('La API devolvió un video vacío')
-    } catch (apiError) {
-      console.error('TikTok: falló la descarga por API; usando yt-dlp:', apiError.message)
-      const [{ buffer: videoBuffer }] = await descargar(url, 'video')
-      buffer = videoBuffer
-    }
-
-    const videoMessage = {
-      video: buffer,
-      mimetype: 'video/mp4',
-      caption: data.title ? `* ${data.title} *` : ''
-    }
+    const targetUrl = data.media.hd || data.media.no_watermark
+    const buffer = await descargarVideoDirecto(targetUrl)
 
     try {
       await conn.sendMessage(m.chat, {
-        ...videoMessage,
-        contextInfo: tiktokAttribution
+        video: buffer,
+        mimetype: 'video/mp4',
+        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+      }, { quoted: { ...fkontak2, key: { ...fkontak2.key, remoteJid: m.chat } } })
+    } catch (error) {
+      console.error('TikTok: error con fkontak2, reenviando video sin ese citado:', error.message)
+      await conn.sendMessage(m.chat, {
+        video: buffer,
+        mimetype: 'video/mp4',
+        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
       }, { quoted: m })
-    } catch (attributionError) {
-      console.error('TikTok: falló la atribución, enviando video normal:', attributionError.message)
-      await conn.sendMessage(m.chat, videoMessage, { quoted: m })
     }
-
 
   } catch (e) {
     console.error('tiktok:', e.message)
