@@ -2,11 +2,7 @@ const extensiones = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
-  'image/gif': 'gif',
-  'video/mp4': 'mp4',
-  'audio/mpeg': 'mp3',
-  'audio/ogg': 'ogg',
-  'application/pdf': 'pdf'
+  'image/gif': 'gif'
 }
 
 async function subirAMarin(buffer, nombre, mime) {
@@ -40,10 +36,11 @@ async function subirAMarin(buffer, nombre, mime) {
 const handler = async (m, { text }) => {
   const media = m.quoted?.download ? m.quoted : m
   const mime = media.mimetype || media.msg?.mimetype || ''
-  const tieneMedia = /^(image|video|audio)\//i.test(mime) || mime === 'application/pdf' || media.mtype === 'stickerMessage'
+  const esSticker = media.mtype === 'stickerMessage' || media.msg?.mimetype === 'image/webp'
+  const esImagen = mime.startsWith('image/') || esSticker
 
-  if (!tieneMedia || typeof media.download !== 'function') {
-    return m.reply('Responde a una imagen, video, audio, sticker o documento con *.tourl*.')
+  if (!esImagen || typeof media.download !== 'function') {
+    return m.reply('Responde a una imagen o sticker con *.tourl*.')
   }
 
   await m.espera('Subiendo archivo...')
@@ -51,8 +48,8 @@ const handler = async (m, { text }) => {
     const buffer = await media.download()
     if (!buffer?.length) throw new Error('No se pudo descargar el archivo.')
 
-    const tipo = mime || 'image/webp'
-    const ext = extensiones[tipo] || (tipo.startsWith('image/') ? 'png' : tipo.startsWith('video/') ? 'mp4' : tipo.startsWith('audio/') ? 'mp3' : 'bin')
+    const tipo = mime.startsWith('image/') ? mime : 'image/webp'
+    const ext = extensiones[tipo] || 'png'
     const nombre = media.fileName || media.msg?.fileName || `marin-${Date.now()}.${ext}`
     const url = await subirAMarin(buffer, nombre, tipo)
 
@@ -65,7 +62,7 @@ const handler = async (m, { text }) => {
 }
 
 handler.command = ['tourl']
-handler.help = ['tourl (responde a un archivo)']
+handler.help = ['tourl (responde a una imagen o sticker)']
 handler.tags = ['tools']
 handler.registered = true
 
