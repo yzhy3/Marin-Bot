@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { nombreDe } from '../../lib/simple.js'
-import { getBuffer, subirArchivo } from '../../lib/helpers/http.js'
+import { getBuffer, subirArchivoMarin } from '../../lib/helpers/http.js'
 import { getTarget } from '../../lib/simple.js'
 
 const api = 'https://api.some-random-api.com/canvas/'
@@ -62,7 +62,7 @@ async function linkFoto(conn, m, objetivo, mencionado) {
     : await fotoPerfil(conn, [objetivo, m.pn(objetivo), objetivo === m.sender && m.key.participant, objetivo === m.sender && m.key.participantAlt])
   if (!buffer) return null
   const png = await sharp(buffer).resize(512, 512, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()
-  const { url } = await subirArchivo(png, 'foto.png', 'image/png')
+  const { url } = await subirArchivoMarin(png, 'foto.png', 'image/png')
   return url
 }
 
