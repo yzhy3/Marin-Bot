@@ -14,6 +14,11 @@ global.prefixes = ['.', '!', '#', '/', '?', '*']
 
 global.sessionName = './auth'
 
+global.canal = {
+  ch: '120363415145211181@newsletter',
+  name: '𝑴𝒂𝒓𝒊𝒏 𝑪𝒉𝒂𝒏𝒏𝒆𝒍'
+}
+
 
 global.mess = {
   error: '_Ocurrió un error, inténtalo de nuevo._',
