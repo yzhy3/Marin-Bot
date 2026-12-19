@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'
 import { enviarYoutube } from '../../lib/helpers/ytdlp.js'
 import { precios } from '../../lib/economia.js'
 
-const banner = fileURLToPath(new URL('../src/img/daily.jpg', import.meta.url))
+const banner = fileURLToPath(new URL('../src/img/yts.jpg', import.meta.url))
 const maxResultados = 10
 const duracionSesion = 60 * 60 * 1000
 
