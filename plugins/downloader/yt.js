@@ -75,28 +75,20 @@ let handler = async (m, { conn, args, text, command, user, usedPrefix }) => {
 
     if (!conLink && costo > 0) user.diamonds -= costo
 
-    const caption = isAudio
-      ? `00:00 ━━━━⬤─────── ${duracion}
+    const caption = `00:00 ━━━━⬤─────── ${duracion}
 
 » _${title}_
 
-» 𝙀𝙉𝙑𝙄𝘼𝙉𝘿𝙊 𝘼𝙐𝘿𝙄𝙊
+» 𝙀𝙉𝙑𝙄𝘼𝙉𝘿𝙊 ${isAudio ? '𝘼𝙐𝘿𝙄𝙊' : '𝙑𝙄𝘿𝙀𝙊'}
 » 𝘼𝙂𝙐𝘼𝙍𝘿𝙀 𝙐𝙉 𝙋𝙊𝘾𝙊 . . .
 
 *⇆‌ ㅤ ㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤ ㅤㅤ↻*`
-      : `【 ✿ 】 _\`୨୧ Download\` ───── *${title}*_
-
-> _✐ \`Canal\` ── ${canal}_
-> _ⴵ \`Duración\` ── ${duracion}_
-> _ \`Enlace\` ── ${videoUrl}_
-
-> _──  ִ    ۟  *¡Enviando video, por favor espera!*_`
 
     if (thumbnail) {
       await conn.sendMessage(m.chat, {
         image: { url: thumbnail },
         caption,
-        ...(isAudio ? { contextInfo: newsletterContext } : {})
+        contextInfo: newsletterContext
       }, { quoted: m }).catch(() => m.reply(caption))
     } else {
       await m.reply(caption)
