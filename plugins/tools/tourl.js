@@ -63,7 +63,6 @@ const handler = async (m, { text }) => {
 
 handler.command = ['tourl']
 handler.help = ['tourl']
-handler.desc = 'Convierte imágenes y stickers en enlaces públicos.'
 handler.tags = ['tools']
 handler.registered = true
 
