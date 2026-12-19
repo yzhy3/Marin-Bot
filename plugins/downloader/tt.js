@@ -9,14 +9,14 @@ const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/to
   .jpeg({ quality: 90 })
   .toBuffer()
 
-const fkontak2 = {
-  key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
-  message: {
-    imageMessage: {
-      caption: '𝗧𝗜𝗞𝗧𝗢𝗞',
-      mimetype: 'image/jpeg',
-      jpegThumbnail: thumb3
-    }
+const tiktokAttribution = {
+  externalAdReply: {
+    title: 'TIKTOK',
+    body: 'WhatsApp',
+    mediaType: 1,
+    thumbnail: thumb3,
+    renderLargerThumbnail: true,
+    sourceUrl: 'https://www.tiktok.com'
   }
 }
 
@@ -95,9 +95,9 @@ async function mandarFotos(conn, m, fotos) {
   for (const link of lista) {
     const imagen = await sharp(await getBuffer(link)).jpeg({ quality: 92 }).toBuffer()
     try {
-      await conn.sendMessage(m.chat, { image: imagen }, { quoted: { ...fkontak2, key: { ...fkontak2.key, remoteJid: m.chat } } })
+      await conn.sendMessage(m.chat, { image: imagen, contextInfo: tiktokAttribution }, { quoted: m })
     } catch (error) {
-      console.error('TikTok: error con fkontak2, usando mensaje original:', error.message)
+      console.error('TikTok: error al enviar la atribución de TikTok, usando mensaje original:', error.message)
       await conn.sendMessage(m.chat, { image: imagen }, { quoted: m })
     }
   }
@@ -131,20 +131,12 @@ let handler = async (m, { conn, args }) => {
     const targetUrl = data.media.hd || data.media.no_watermark
     const buffer = await descargarVideoDirecto(targetUrl)
 
-    try {
-      await conn.sendMessage(m.chat, {
-        video: buffer,
-        mimetype: 'video/mp4',
-        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
-      }, { quoted: { ...fkontak2, key: { ...fkontak2.key, remoteJid: m.chat } } })
-    } catch (error) {
-      console.error('TikTok: error con fkontak2, reenviando video sin ese citado:', error.message)
-      await conn.sendMessage(m.chat, {
-        video: buffer,
-        mimetype: 'video/mp4',
-        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
-      }, { quoted: m })
-    }
+    await conn.sendMessage(m.chat, {
+      video: buffer,
+      mimetype: 'video/mp4',
+      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
+      contextInfo: tiktokAttribution
+    }, { quoted: m })
 
 
   } catch (e) {
