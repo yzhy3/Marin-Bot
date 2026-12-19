@@ -131,12 +131,21 @@ let handler = async (m, { conn, args }) => {
     const targetUrl = data.media.hd || data.media.no_watermark
     const buffer = await descargarVideoDirecto(targetUrl)
 
-    await conn.sendMessage(m.chat, {
+    const videoMessage = {
       video: buffer,
       mimetype: 'video/mp4',
-      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
-      contextInfo: tiktokAttribution
-    }, { quoted: m })
+      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : ''
+    }
+
+    try {
+      await conn.sendMessage(m.chat, {
+        ...videoMessage,
+        contextInfo: tiktokAttribution
+      }, { quoted: m })
+    } catch (attributionError) {
+      console.error('TikTok: falló la atribución, enviando video normal:', attributionError.message)
+      await conn.sendMessage(m.chat, videoMessage, { quoted: m })
+    }
 
 
   } catch (e) {
