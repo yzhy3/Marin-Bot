@@ -2,7 +2,7 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import os from 'os'
 
-const banner = fileURLToPath(new URL('../../storage/img/menu.jpg', import.meta.url))
+const banner = fileURLToPath(new URL('../../src/img/menu.jpg', import.meta.url))
 
 
 const tags = {

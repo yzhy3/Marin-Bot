@@ -16,7 +16,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const PANEL_PASSWORD = process.env.PANEL_PASSWORD || 'marin2026'
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 3000)
-const TOKENS_FILE = path.join(__dirname, 'storage', 'panel-tokens.json')
+const TOKENS_FILE = path.join(__dirname, 'src', 'panel-tokens.json')
 const MAX_TOKENS = 50
 
 function panelCors(req, res, next) {
