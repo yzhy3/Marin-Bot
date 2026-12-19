@@ -1,5 +1,23 @@
 import { precios, siHayTexto } from '../../lib/economia.js'
+import { createRequire } from 'module'
+import { getBuffer } from '../../lib/helpers/http.js'
+
+const sharp = createRequire(import.meta.url)('sharp')
 const maxFotos = 20
+const thumb3 = await sharp(await getBuffer('https://marin-api.cc.cd/api/tools/tourl/f/7041686a.jpeg'))
+  .resize(300, 300, { fit: 'cover' })
+  .jpeg({ quality: 90 })
+  .toBuffer()
+
+const fkontak2 = {
+  key: { participants: '0@s.whatsapp.net', remoteJid: 'status@broadcast', fromMe: false, id: 'DESCARGANDO' },
+  message: {
+    imageMessage: {
+      caption: '𝗧𝗜𝗞𝗧𝗢𝗞',
+      jpegThumbnail: thumb3
+    }
+  }
+}
 
 const newsletterContext = {
   forwardingScore: 999,
@@ -79,13 +97,21 @@ async function obtenerDeRender(url) {
   }
 }
 
+function fakeQuote(chat) {
+  return { ...fkontak2, key: { ...fkontak2.key, remoteJid: chat } }
+}
+
 async function mandarFotos(conn, m, fotos) {
   const lista = fotos.slice(0, maxFotos)
   for (const link of lista) {
-    await conn.sendMessage(m.chat, {
-      image: { url: link },
-      contextInfo: newsletterContext
-    }, { quoted: m })
+    const imagen = await sharp(await getBuffer(link)).jpeg({ quality: 92 }).toBuffer()
+    const payload = { image: imagen, contextInfo: newsletterContext }
+    try {
+      await conn.sendMessage(m.chat, payload, { quoted: fakeQuote(m.chat) })
+    } catch (error) {
+      console.error('TikTok: error con mensaje citado falso, usando mensaje original:', error.message)
+      await conn.sendMessage(m.chat, payload, { quoted: m })
+    }
   }
 }
 
@@ -111,23 +137,29 @@ let handler = async (m, { conn, args }) => {
     if (data.is_photo || (Array.isArray(data.images) && data.images.length > 0)) {
       if (!data.images?.length) throw new Error('La publicación no tiene fotos')
       await mandarFotos(conn, m, data.images)
-      return
+      return true
     }
 
-    const targetUrl = data.media.hd || data.media.no_watermark
+    const targetUrl = data.media?.hd || data.media?.no_watermark
+    if (!targetUrl) throw new Error('No se encontró el enlace del video')
     const buffer = await descargarVideoDirecto(targetUrl)
+    const payload = {
+      video: buffer,
+      mimetype: 'video/mp4',
+      caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
+      contextInfo: newsletterContext
+    }
 
     try {
-      await conn.sendMessage(m.chat, {
-        video: buffer,
-        mimetype: 'video/mp4',
-        caption: data.title ? `🎄 *${data.title}* 🎁 Feliz Navidad ❄️` : '',
-        contextInfo: newsletterContext
-      }, { quoted: m })
-
+      await conn.sendMessage(m.chat, payload, { quoted: fakeQuote(m.chat) })
+    } catch (error) {
+      console.error('TikTok: error con mensaje citado falso, usando mensaje original:', error.message)
+      await conn.sendMessage(m.chat, payload, { quoted: m })
+    }
+    return true
   } catch (e) {
     console.error('tiktok:', e.message)
-    await m.reply(global.messages.error)
+    await m.reply(global.messages?.error || '_Ocurrió un error al descargar el contenido._')
     return false
   }
 }
